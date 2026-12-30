@@ -3,8 +3,10 @@ import { localDay, type stats } from '../shared/progress.ts'
 import type { Career } from '../shared/types.ts'
 import { careers } from '../shared/careers.ts'
 import { gear, learned, rank } from '../shared/almo.ts'
+import { stories } from '../shared/stories.ts'
 import { Almo, Says } from './Almo.tsx'
-import { lineStyle } from './App.tsx'
+import { Perch } from './stage/Stage.tsx'
+import { light } from './App.tsx'
 import { deleteAccount, enter, hasAccounts, leave, useStore } from './store.ts'
 
 function useAction() {
@@ -36,7 +38,7 @@ function AccountForm() {
       <input id="password" name="password" type="password" minLength={signup ? 8 : undefined} autoComplete={signup ? 'new-password' : 'current-password'} required />
       {signup && <label className="check"><input id="over13" name="over13" type="checkbox" required /> I am 13 or older</label>}
       <p role="alert" className="error">{error}</p>
-      <button className="btn line" disabled={busy}>{signup ? 'Create account' : 'Log in'}</button>
+      <button className="btn" disabled={busy}>{signup ? 'Create account' : 'Log in'}</button>
       <button type="button" className="link" onClick={() => setKind(signup ? 'login' : 'signup')}>{signup ? 'I already have an account' : 'I need an account'}</button>
     </form>
   )
@@ -58,7 +60,7 @@ function Account({ email, unsaved }: { email: string; unsaved: boolean }) {
       <p role="alert" className="error">{error}</p>
       {removing
         ? <><button className="btn danger" disabled={busy}>Delete forever</button><button type="button" className="link" onClick={() => setRemoving(false)}>Keep my account</button></>
-        : <><button type="button" className="btn line" disabled={busy || unsaved} onClick={() => void run(leave)}>Log out</button><button type="button" className="link" onClick={() => setRemoving(true)}>Delete account</button></>}
+        : <><button type="button" className="btn" disabled={busy || unsaved} onClick={() => void run(leave)}>Log out</button><button type="button" className="link" onClick={() => setRemoving(true)}>Delete account</button></>}
     </form>
   )
 }
@@ -71,8 +73,8 @@ export function Me({ s, career }: { s: ReturnType<typeof stats>; career?: Career
   return (
     <div className="me band">
       <section>
-        <div className="talk big">
-          <Almo mood={notes.length ? 'proud' : 'listen'} wears={career?.id} level={r.level} />
+        <div className="who">
+          <Perch world={career?.id ?? 'home'} mood={notes.length ? 'happy' : 'listen'} wears={career?.id} level={r.level} cutKey="me" />
           <Says>{!notes.length ? 'My notebook is empty. My confidence is not.' : r.next ? <>Teach me <b>{r.next} more {r.next === 1 ? 'lesson' : 'lessons'}</b> and I get promoted.</> : 'I made Teammate. Please keep checking my work.'}</Says>
         </div>
         <h1>Almo, your {r.name.toLowerCase()}</h1>
@@ -80,14 +82,14 @@ export function Me({ s, career }: { s: ReturnType<typeof stats>; career?: Career
           <div><dt>Total XP</dt><dd>{s.xp}</dd></div>
           <div><dt>Day streak</dt><dd>{s.streak}</dd></div>
         </dl>
-        <h2>What you taught Almo</h2>
+        <h2>How you stay needed</h2>
         {notes.length
-          ? <ul className="notes">{notes.map(id => <li key={id}>{learned[id]}</li>)}</ul>
-          : <p>Finish a lesson and Almo writes down what it learned. <a href="#explore">Pick a job to try</a></p>}
+          ? <ul className="notes">{notes.map(id => <li key={id}><b>{stories[id].move}</b><span>Almo learned: {learned[id]}</span></li>)}</ul>
+          : <p>Each lesson adds one real step to your playbook here. <a href="#explore">Pick a job to try</a></p>}
         <h2>Gear</h2>
         <ul className="gear">{careers.map(c => {
           const got = s.done.has(c.taster.id)
-          return <li key={c.id} className={got ? '' : 'locked'} style={lineStyle(c)}><a href={'#career-' + c.id}><Almo wears={got ? c.id : undefined} mood={got ? 'proud' : 'listen'} /><b>{got ? gear[c.id] : 'Not yet'}</b><span>{c.short}</span></a></li>
+          return <li key={c.id} className={got ? '' : 'locked'} style={light(c.id)}><a href={'#career-' + c.id}><Almo wears={got ? c.id : undefined} mood={got ? 'proud' : 'listen'} /><b>{got ? gear[c.id] : 'Not yet'}</b><span>{c.short}</span></a></li>
         })}</ul>
         <h2>Last 7 days</h2>
         <ol className="week">{week.map(d => {

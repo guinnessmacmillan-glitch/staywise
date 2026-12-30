@@ -2,33 +2,35 @@
 
 Read this before building any screen.
 
-**Genre:** Character. The app is about a robot that needs a good human.
+**Genre:** Character standing in Atmosphere. A living robot, lit like a film, in a world you step into.
 
 ## Almo
-- A trainee AI, short for "almost right". Eager, very sure of itself, often wrong, never mean, glad to be corrected.
-- **Its job:** it gives an opinion in the questions and the learner checks it. It is sometimes right, so ignoring it does not work either. Without Almo there is no lesson.
-- **Its story:** it keeps a notebook of what the learner taught it, earns gear by trying careers, and moves from Trainee to Teammate. It is right a little more often as it learns.
-- Moods: `happy`, `listen`, `sure`, `oops`, `proud`, `worried`. Every appearance needs a reason and a mood. Never park it in a corner as decoration.
-- Its head is a metro station: white, thick black ring. Its body takes the colour of the current line.
+- A trainee AI, short for "almost right". Eager, very sure of itself, often wrong, never mean, glad to be corrected. Almo is "it".
+- **Its job:** it gives an opinion in the questions and the learner checks it. It is sometimes right, so ignoring it does not work either.
+- **Its story:** asleep in the dark until the learner wakes it. It earns gear by trying careers and moves from Trainee to Teammate.
+- Moods live in `src/faces.ts`. Every appearance needs a reason and a mood.
+- White gloss shell, black glass visor, and an **opal core** that glows brighter as it learns. Opal is our one owned material: use it for precious things only.
+
+## The stage
+- One 3D scene sits behind the whole app. A screen makes room with `<Perch>` and the camera glides there. Never add a second canvas.
+- Six worlds in `src/worlds.ts`. Each has its own light, weather and floating objects. The world's lead colour is the only accent on its screens.
+- Text sits on the dark lower part of the shot. Add a scrim before you shrink the picture.
+- It must still work without WebGL (flat Almo) and with reduced motion (still frames).
+
+## Lessons
+1. **Example:** three film shots. The situation, what the AI did, what the person did. Marked as made up.
+2. **Idea:** one short teaching card.
+3. **Questions:** catch Almo's mistakes.
+4. **Back to the example:** what made that person hard to replace?
+5. **Your move:** one real thing to do today. It joins the learner's playbook.
 
 ## Voice
-- Short, dry, first person. "I was 100% sure. I was also wrong. Thanks."
-- Almo may joke about itself, never about the learner. No guilt when a streak breaks.
-- Explanations (`why`), errors, account and safety text stay plain. Almo does not joke there.
+- Short, dry, first person for Almo. It may joke about itself, never about the learner. No guilt when a streak breaks.
+- Explanations, errors, account and safety text stay plain.
 - Never promise that a job is AI-proof.
 
-## Look
-- White ground (near-black at night) with flat metro colours. One line colour per screen; only Explore shows all six.
-- Green and red mean right and wrong inside questions, nothing else.
-- Figtree only: 800 for headings and buttons, 400 and 600 for text.
-- Corners: 28px for cards, 20px for answers, full for buttons.
-- Spacing steps: 8, 12, 16, 24, 40.
-- No emoji, gradients or stat-card grids.
-
-## Motion
-- One spring curve (`--spring`) that overshoots once and settles. Almo hops when the learner is right and shakes when nobody was.
-- Everything stops under `prefers-reduced-motion`.
-
-## Screens
-- One job per screen, one filled button. Secondary actions are links or inside "Path options".
-- Design the empty, error and win moments first.
+## Look and motion
+- Always dark. Gabarito only: 700 for titles, 600 for headings, 400 to 500 for text.
+- Green and red mean right and wrong, nothing else. No emoji, no stat-card grids.
+- One job per screen, one bright button.
+- `--glide` for things that arrive, `--spring` for things you touch. Captions arrive word by word.

@@ -1,14 +1,25 @@
 import type { Attempt, Career, Lesson, Profile, Progress, Unit } from './types.ts'
 import { careers } from './careers.ts'
 import { coreUnits } from './units.ts'
+import { stories } from './stories.ts'
 
 export const emptyProgress = (): Progress => ({ profile: { careerId: null, skipBasics: false, updatedAt: 0 }, attempts: [] })
 
 export const careerById = (id: string | null | undefined) => careers.find(c => c.id === id)
 
 const allLessons: Lesson[] = [...coreUnits.flatMap(u => u.lessons), ...careers.flatMap(c => [c.taster, c.specialist])]
-export const lessons = new Map(allLessons.map(l => [l.id, l]))
-export const scoredCount = (l: Lesson) => l.exercises.filter(e => e.type !== 'learn').length
+
+/** Wraps a lesson in its example: the story first, then a question about it at the end. */
+const withStory = (l: Lesson): Lesson => {
+  const s = stories[l.id]
+  return { ...l, exercises: [
+    { type: 'story', id: l.id },
+    ...l.exercises,
+    { type: 'choice', q: `Back to ${s.who}. What made them hard to replace?`, options: s.keep, why: s.why },
+  ] }
+}
+export const lessons = new Map(allLessons.map(l => [l.id, withStory(l)]))
+export const scoredCount = (l: Lesson) => l.exercises.filter(e => e.type !== 'learn' && e.type !== 'story').length
 
 /** The full path for a career: try the job, learn the shared skills, then specialise. */
 export const pathFor = (c: Career): Unit[] => [

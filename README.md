@@ -14,8 +14,10 @@ Needs Node 22.18 or newer. `PORT` and `DB_PATH` are optional. In production, ser
 ## Where things are
 
 - `shared/careers.ts`, `shared/units.ts`: all careers and lessons. Edit these to change content. In a `choice`, the first option is the right one; the app shuffles.
+- `shared/stories.ts`: the example that opens each lesson, its closing question, the learner's next step, and the "how to not be replaced" pairs.
 - `shared/progress.ts`: XP, streaks and unlocking, all worked out from the list of finished lessons.
-- `shared/almo.ts`, `src/Almo.tsx`: Almo the robot, its notes, advice and drawing. `DESIGN.md` has the rules for its voice and the look.
+- `src/stage/`: the 3D scene behind every screen (three.js). `src/worlds.ts` holds each world's light and weather.
+- `shared/almo.ts`, `src/faces.ts`, `src/Almo.tsx`: Almo's notes, advice, faces and flat drawing. `DESIGN.md` has the rules for its voice and the look.
 - `server/`: accounts and saved progress (Express, SQLite).
 - `src/`: the React app. Works without an account; guest progress moves into an account at sign-up.
 - `npm run build:preview`: one HTML file without accounts. Every push to `main` publishes it to GitHub Pages (`.github/workflows/pages.yml`).

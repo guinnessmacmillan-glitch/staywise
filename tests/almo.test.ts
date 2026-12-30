@@ -12,7 +12,7 @@ test('Almo has a note for every lesson and gear for every career', () => {
 test('Almo is honest about being right or wrong', () => {
   for (const ex of [...lessons.values()].flatMap(l => l.exercises)) for (const chance of [0, 1]) for (let i = 0; i < 10; i++) {
     const t = tipFor(ex, chance)
-    if (!t) { assert.ok(ex.type === 'learn' || ex.type === 'spot'); continue }
+    if (!t) { assert.ok(ex.type === 'learn' || ex.type === 'story' || ex.type === 'spot'); continue }
     assert.equal(t.right, chance === 1)
     if (ex.type === 'sort') assert.equal(ex.items[t.pick][1] === t.bucket, t.right)
     else assert.equal(t.pick === 0, t.right)

@@ -26,7 +26,7 @@ export const learned: Record<string, string> = {
 }
 
 export const gear: Record<string, string> = {
-  automation: 'Headphones', quality: 'Magnifier', coach: 'Whistle', creative: 'Beret', risk: 'Smart tie', field: 'Hard hat',
+  automation: 'Headphones', quality: 'Magnifier', coach: 'Coach cap', creative: 'Beret', risk: 'Smart tie', field: 'Hard hat',
 }
 
 const ranks: [number, string][] = [[11, 'Teammate'], [6, 'Assistant'], [3, 'Helper'], [0, 'Trainee']]

@@ -1,4 +1,6 @@
 export type Exercise =
+  /** The made-up example that opens a lesson. Not scored. */
+  | { type: 'story'; id: string }
   /** A short teaching card. Not scored. */
   | { type: 'learn'; title: string; body: string }
   /** The FIRST option is the correct one; the app shuffles them. */

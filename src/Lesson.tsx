@@ -3,8 +3,11 @@ import { careerById, localDay, scoredCount, stats } from '../shared/progress.ts'
 import { careers } from '../shared/careers.ts'
 import type { Exercise, Lesson } from '../shared/types.ts'
 import { finishLesson, setProfile, useStore } from './store.ts'
-import { lineStyle } from './App.tsx'
-import { Almo, Says, type Mood } from './Almo.tsx'
+import { stories } from '../shared/stories.ts'
+import { light } from './App.tsx'
+import { Reveal, Says } from './Almo.tsx'
+import type { Mood } from './faces.ts'
+import { Perch } from './stage/Stage.tsx'
 import { chanceRight, gear, learned, rank, tipFor, type Tip } from '../shared/almo.ts'
 
 const any = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)]
@@ -29,20 +32,41 @@ function shuffled(n: number) {
 
 const size = (e: Exercise) => e.type === 'choice' ? e.options.length : e.type === 'order' || e.type === 'sort' ? e.items.length : 0
 
+/** What Almo is doing on stage. A new `move` string plays the move once. */
+type Act = { mood: Mood; move?: string }
+
+/** The opening example, told in three shots and a takeaway. */
+function StoryScene({ id, act, onDone }: { id: string; act: (a: Act) => void; onDone: () => void }) {
+  const s = stories[id]
+  const [beat, setBeat] = useState(0)
+  const head = useRef<HTMLHeadingElement>(null)
+  const shots: [string, string, Mood][] = [[`${s.who}, ${s.job.startsWith('AI') ? s.job : s.job[0].toLowerCase() + s.job.slice(1)}`, s.beats[0], 'listen'], ['What the AI did', s.beats[1], 'sure'], [`What ${s.who} did`, s.beats[2], 'proud']]
+  const [title, text, mood] = shots[beat]
+  useEffect(() => { act({ mood, move: beat ? `hop-story${beat}` : undefined }); head.current?.focus() }, [beat])
+  return <>
+    <div className="q film" key={beat}>
+      <div className="reel" aria-hidden="true">{shots.map((_, i) => <i key={i} className={i <= beat ? 'on' : ''} />)}</div>
+      <h1 ref={head} tabIndex={-1}>{title}</h1>
+      <p><Reveal text={text} /></p>
+      {beat === 0 && <small>A made-up example</small>}
+    </div>
+    <footer><div><button className="btn" onClick={() => beat < 2 ? setBeat(beat + 1) : onDone()}>{beat < 2 ? 'Next' : 'My turn'}</button></div></footer>
+  </>
+}
+
 /** One exercise. `answer` holds option, part or item indexes, or a bucket per item. */
-function Question({ ex, again, wears, taught, onDone }: { ex: Exercise; again: boolean; wears?: string; taught: number; onDone: (right: boolean, caught: boolean) => void }) {
+function Question({ ex, again, taught, act, onDone }: { ex: Exclude<Exercise, { type: 'story' }>; again: boolean; taught: number; act: (a: Act) => void; onDone: (right: boolean, caught: boolean) => void }) {
   const [tip] = useState(() => again ? null : tipFor(ex, chanceRight(taught)))
   const [react, setReact] = useState<ReturnType<typeof reaction> | null>(null)
-  const level = rank(taught).level
   const [mix] = useState(() => shuffled(size(ex)))
   const [answer, setAnswer] = useState<number[]>([])
   const [checked, setChecked] = useState(false)
   const head = useRef<HTMLHeadingElement>(null)
-  useEffect(() => head.current?.focus(), [])
+  useEffect(() => { act({ mood: ex.type === 'learn' ? 'listen' : tip ? 'sure' : again ? 'worried' : 'listen' }); head.current?.focus() }, [])
 
   if (ex.type === 'learn') return <>
-    <div className="q learn"><div className="talk"><Almo mood="listen" wears={wears} level={level} /><Says>Teach me this one. I'm taking notes.</Says></div><h1 ref={head} tabIndex={-1}>{ex.title}</h1><p>{ex.body}</p></div>
-    <footer><div><button className="btn line" onClick={() => onDone(true, false)}>Got it</button></div></footer>
+    <div className="q learn"><Says>Teach me this one. I'm taking notes.</Says><h1 ref={head} tabIndex={-1}>{ex.title}</h1><p>{ex.body}</p></div>
+    <footer><div><button className="btn" onClick={() => onDone(true, false)}>Got it</button></div></footer>
   </>
 
   const right =
@@ -55,21 +79,20 @@ function Question({ ex, again, wears, taught, onDone }: { ex: Exercise; again: b
     : answer.length === 1
   const followed = !!tip && (ex.type === 'sort' ? answer[tip.pick] === tip.bucket : answer[0] === tip.pick)
   const caught = right && !!tip && !tip.right
-  const check = () => { setChecked(true); setReact(reaction(tip, right, followed)) }
+  const check = () => { setChecked(true); const r = reaction(tip, right, followed); setReact(r); act({ mood: r.mood, move: `${right ? 'hop' : 'shake'}-${ex.q}` }) }
   const mark = (isRight: boolean, picked: boolean) => !checked ? (picked ? 'picked' : '') : isRight ? 'right' : picked ? 'wrong' : ''
 
   return <>
     <div className="q">
       <h1 ref={head} tabIndex={-1}>{ex.q}</h1>
-      <div className="talk">
-        <Almo key={String(checked)} mood={react?.mood ?? (tip ? 'sure' : again ? 'worried' : 'listen')} wears={wears} level={level} move={checked ? (right ? 'hop' : 'shake') : undefined} />
+      <div className="line">
         <Says live>{react ? <b>{react.line}</b> : tip ? <>{tip.lead} <b>{tip.text}</b></> : again ? 'Second go. I will keep quiet this time.' : 'They all look the same to me.'}</Says>
       </div>
       {ex.type === 'choice' && <div className="options">
         {ex.context && <p>{ex.context}</p>}
         {mix.map(i => <button key={i} disabled={checked} aria-pressed={answer[0] === i} className={mark(i === 0, answer[0] === i)} onClick={() => setAnswer([i])}>{ex.options[i]}</button>)}
       </div>}
-      {ex.type === 'spot' && <div className="sheet">
+      {ex.type === 'spot' && <div className="paper">
         {ex.parts.map((p, i) => <button key={i} disabled={checked} aria-pressed={answer[0] === i} className={mark(i === ex.answer, answer[0] === i)} onClick={() => setAnswer([i])}>{p}</button>)}
       </div>}
       {ex.type === 'order' && <div className="options">
@@ -92,7 +115,7 @@ function Question({ ex, again, wears, taught, onDone }: { ex: Exercise; again: b
     <footer className={checked ? (right ? 'good' : 'bad') : ''}>
       <div>
         <p role="status">{checked && <><b>{right ? 'Right.' : 'Not quite.'}</b> {ex.why}</>}</p>
-        <button className="btn line" disabled={!ready} onClick={() => checked ? onDone(right, caught) : check()}>{checked ? 'Next' : 'Check'}</button>
+        <button className="btn" disabled={!ready} onClick={() => checked ? onDone(right, caught) : check()}>{checked ? 'Next' : 'Check'}</button>
       </div>
     </footer>
   </>
@@ -109,25 +132,20 @@ function Roll({ to }: { to: number }) {
   return <>{n}</>
 }
 
-const Confetti = () => <div className="confetti" aria-hidden="true">
-  {Array.from({ length: 28 }, (_, i) => <i key={i} style={{
-    left: `${(i * 37) % 100}%`, background: ['#ffffff', '#ffb400', '#14110f', '#ff6f59', '#4db5ff'][i % 5],
-    animationDelay: `${(i % 7) * 0.09}s`, animationDuration: `${1.8 + (i % 5) * 0.25}s`, borderRadius: i % 3 ? 4 : 99,
-  }} />)}
-</div>
-
 export function LessonPage({ lesson }: { lesson: Lesson }) {
   const { progress } = useStore()
   const owner = careers.find(c => c.taster.id === lesson.id || c.specialist.id === lesson.id)
   const mine = careerById(progress.profile.careerId)
-  const career = owner ?? mine
   const [queue, setQueue] = useState(() => lesson.exercises.map((_, i) => i))
   const [step, setStep] = useState(0)
   const [missed, setMissed] = useState<Set<number>>(new Set())
   const [before] = useState(() => stats(progress.attempts, localDay()))
   const [caught, setCaught] = useState(0)
+  const [act, setAct] = useState<Act>({ mood: 'listen' })
   const total = scoredCount(lesson)
   const wears = owner?.id ?? mine?.id
+  const world = wears ?? 'home'
+  const now = stats(progress.attempts, localDay())
   const exit = owner && owner.id !== mine?.id ? '#career-' + owner.id : mine ? '#path' : '#explore'
 
   const done = (right: boolean, gotAlmo: boolean) => {
@@ -142,7 +160,6 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
   }
 
   if (step >= queue.length) {
-    const now = stats(progress.attempts, localDay())
     const first = !before.done.has(lesson.id)
     const perfect = missed.size === 0
     const promoted = rank(now.done.size).level > rank(before.done.size).level
@@ -152,13 +169,10 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
     ].filter(Boolean).join(' ')
     const undecided = owner && lesson.id === owner.taster.id && owner.id !== mine?.id
     return (
-      <div className="finish" style={lineStyle(career)}>
-        <Confetti />
-        <div>
-          <div className="cheer">
-            <Almo mood="proud" wears={wears} level={rank(now.done.size).level} move="hop" />
-            <Says>{first ? 'New in my notebook: ' : 'Still true: '}<b>{learned[lesson.id]}</b></Says>
-          </div>
+      <div className="finish" style={light(world)}>
+        <Perch world={world} mood="proud" wears={wears} level={rank(now.done.size).level} move={`party-${lesson.id}`} cutKey="finish" />
+        <div className="enter">
+          <Says>{first ? 'New in my notebook: ' : 'Still true: '}<b>{learned[lesson.id]}</b></Says>
           <h1>{undecided ? 'Could you see yourself doing this?' : perfect ? 'Nothing got past you' : 'You taught Almo something'}</h1>
           {news && <p className="news">{news}</p>}
           <dl>
@@ -167,23 +181,28 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
             {caught > 0 && <div><dt>Almo mistakes caught</dt><dd>{caught}</dd></div>}
             <div><dt>Day streak</dt><dd>{now.streak}</dd></div>
           </dl>
+          <section className="move"><h2>Your move today</h2><p>{stories[lesson.id].move}</p></section>
           <div className="row">
             {undecided
-              ? <><button className="btn ink" onClick={() => { setProfile({ careerId: owner.id }); location.hash = 'path' }}>Choose this path</button><a className="btn ghost" href="#explore">Try another job</a></>
-              : <a className="btn ink" href={exit}>Continue</a>}
+              ? <><button className="btn" onClick={() => { setProfile({ careerId: owner.id }); location.hash = 'path' }}>Choose this path</button><a className="btn quiet" href="#explore">Try another job</a></>
+              : <a className="btn" href={exit}>Continue</a>}
           </div>
         </div>
       </div>
     )
   }
 
+  const ex = lesson.exercises[queue[step]]
   return (
-    <div className="lesson" style={lineStyle(career)}>
+    <div className={`lesson ${ex.type === 'story' ? 'wide' : ''}`} style={light(world)}>
       <header>
         <a href={exit}>Leave</a>
         <div className="bar" role="progressbar" aria-label="Lesson progress" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={step}><i style={{ width: `${(step / queue.length) * 100}%` }} /></div>
       </header>
-      <Question key={step} ex={lesson.exercises[queue[step]]} again={step >= lesson.exercises.length} wears={wears} taught={before.done.size} onDone={done} />
+      <Perch world={world} mood={act.mood} move={act.move && `${act.move}-${step}`} wears={wears} level={rank(before.done.size).level} cutKey={ex.type === 'story' ? 'film' : 'ask'} />
+      {ex.type === 'story'
+        ? <StoryScene key={step} id={ex.id} act={setAct} onDone={() => done(true, false)} />
+        : <Question key={step} ex={ex} again={step >= lesson.exercises.length} taught={before.done.size} act={setAct} onDone={done} />}
     </div>
   )
 }
