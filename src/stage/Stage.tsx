@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import type { Box, Shot } from './scene.ts'
-import { Almo } from '../Almo.tsx'
+import { Almo, Portrait } from '../Almo.tsx'
+import { wears } from '../worlds.ts'
 
 /*
- * One 3D scene lives behind the whole app. A screen leaves room for Almo with <Perch>,
- * and the camera moves so that it stands exactly there.
+ * One 3D scene lives behind the whole app. A screen leaves room with <Perch>,
+ * and the camera moves so that the people stand exactly there.
  */
 let scene: ReturnType<typeof import('./scene.ts').startScene> | null = null
-let shot: Shot = { world: 'home', mood: 'sleep' }
+let shot: Shot = { place: 'home', who: 'Priya', mood: 'sleep' }
 let perch: HTMLElement | null = null
 let box: Box = { x: innerWidth / 2, y: innerHeight * 0.4, h: innerHeight * 0.4 }
 
@@ -33,12 +34,12 @@ export function Stage() {
   return <canvas ref={ref} className="stage" aria-hidden="true" hidden={useFlat()} />
 }
 
-/** Room for Almo. Give it a height in CSS. `cutKey` changes when the camera should glide to it. */
+/** Room for the people on stage. Give it a height in CSS. `cutKey` changes when the camera should glide to it. */
 export function Perch({ className = '', cutKey = '', ...s }: Shot & { className?: string; cutKey?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const isFlat = useFlat()
   useLayoutEffect(() => { perch = ref.current; scene?.cut() }, [cutKey])
   const key = JSON.stringify(s)
   useLayoutEffect(() => { shot = JSON.parse(key); scene?.set(shot) }, [key])
-  return <div ref={ref} className={`perch ${className}`} aria-hidden="true">{isFlat && <Almo mood={s.mood} wears={s.wears} />}</div>
+  return <div ref={ref} className={`perch ${className}`} aria-hidden="true">{isFlat && <><Portrait who={s.who} wear={wears[s.place]} /><Almo mood={s.mood} /></>}</div>
 }

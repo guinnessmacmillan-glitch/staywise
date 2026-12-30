@@ -1,12 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { careers } from '../shared/careers.ts'
-import { coreUnits } from '../shared/units.ts'
-import { lessons, scoredCount } from '../shared/progress.ts'
-import { shifts, stories } from '../shared/stories.ts'
+import { paths } from '../shared/course.ts'
+import { lessons, scoredCount, stories } from '../shared/progress.ts'
+import { shifts } from '../shared/stories.ts'
 
 test('lesson ids are unique', () => {
-  assert.equal(lessons.size, coreUnits.flatMap(u => u.lessons).length + careers.length * 2)
+  assert.equal(paths.length, 10)
+  assert.equal(lessons.size, paths.flatMap(p => p.lessons).length + careers.length * 2)
 })
 
 test('every exercise can be answered', () => {
@@ -28,4 +29,10 @@ test('every lesson has an example and a next step, and every career shows what t
   assert.deepEqual(Object.keys(stories).sort(), [...lessons.keys()].sort())
   for (const [id, s] of Object.entries(stories)) assert.ok(s.beats.every(b => b.length > 30) && s.move.length > 20 && new Set(s.keep).size === 3, id)
   assert.deepEqual(Object.keys(shifts).sort(), careers.map(c => c.id).sort())
+})
+
+test('the longest answer is not a giveaway', () => {
+  const picks = [...lessons.values()].flatMap(l => l.exercises).filter(e => e.type === 'choice')
+  const longest = picks.filter(e => e.options.slice(1).every(o => o.length < e.options[0].length)).length
+  assert.ok(longest / picks.length < 0.6, `${longest} of ${picks.length}`)
 })

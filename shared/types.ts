@@ -2,7 +2,7 @@ export type Exercise =
   /** The made-up example that opens a lesson. Not scored. */
   | { type: 'story'; id: string }
   /** A short teaching card. Not scored. */
-  | { type: 'learn'; title: string; body: string }
+  | { type: 'learn'; title: string; body: string; source?: [name: string, url: string] }
   /** The FIRST option is the correct one; the app shuffles them. */
   | { type: 'choice'; q: string; context?: string; options: string[]; why: string }
   /** Tap the part of a piece of AI output that has the problem. */
@@ -14,13 +14,12 @@ export type Exercise =
 
 export interface Lesson { id: string; title: string; exercises: Exercise[] }
 export interface Unit { id: string; title: string; about: string; lessons: Lesson[] }
+export interface Path { id: string; name: string; about: string; guide: string; lessons: Lesson[] }
 
 export interface Career {
   id: string
   name: string
   short: string
-  color: string
-  ink: string
   pitch: string
   day: string[]
   aiDoes: string[]
@@ -43,5 +42,6 @@ export interface Attempt {
   at: number
 }
 
+/** Kept for accounts made before the ten paths. Nothing reads careerId or skipBasics any more. */
 export interface Profile { careerId: string | null; skipBasics: boolean; updatedAt: number }
 export interface Progress { profile: Profile; attempts: Attempt[] }

@@ -1,74 +1,95 @@
-import { nextLesson, pathFor, type stats } from '../shared/progress.ts'
-import { rank } from '../shared/almo.ts'
-import type { Career } from '../shared/types.ts'
-import { setProfile, useStore } from './store.ts'
-import { Says } from './Almo.tsx'
+import { paths } from '../shared/course.ts'
+import { current, nextIn, type stats } from '../shared/progress.ts'
+import type { Path } from '../shared/types.ts'
+import { useStore } from './store.ts'
+import { wears } from './worlds.ts'
+import { Portrait, Says } from './Almo.tsx'
 import type { Mood } from './faces.ts'
 import { Perch } from './stage/Stage.tsx'
 
-const ROW = 138, MID = 160, SWAY = [0, 62, 88, 62, 0, -62, -88, -62]
+type Stats = ReturnType<typeof stats>
+const ROW = 132, MID = 160, SWAY = [0, 58, 0, -58]
+const groups: [string, string[]][] = [
+  ['The big picture', ['start', 'human']],
+  ['Getting to work', ['labor', 'business', 'asking', 'checking', 'safe']],
+  ['Closer to you', ['care', 'office', 'plan']],
+]
 
-function greeting(s: ReturnType<typeof stats>, finished: boolean): [Mood, string] {
-  if (finished) return ['proud', 'End of the path. You taught me everything on it.']
+function greeting(s: Stats, finished: boolean): [Mood, string] {
+  if (finished) return ['proud', 'All ten paths. I have nothing left to be wrong about. Probably.']
   if (!s.done.size) return ['sure', 'Ready when you are. I already know all of this.']
   if (s.todayXp) return ['proud', 'Good work today. One more? I still have opinions.']
   if (s.streak) return ['worried', `Your ${s.streak} day streak needs one lesson today. I counted twice.`]
   return ['happy', 'You came back! I have been guessing things unsupervised.']
 }
 
-export function Path({ career, s }: { career: Career; s: ReturnType<typeof stats> }) {
-  const { skipBasics } = useStore().progress.profile
-  const units = pathFor(career)
-  const next = nextLesson(career, s.done, skipBasics)
-  const all = units.flatMap(u => u.lessons)
-  const doneCount = all.filter(l => s.done.has(l.id)).length
-  const [mood, hello] = greeting(s, !next)
-  let n = 0
+/** Someone's portrait with a yellow ring that closes as you finish their path. */
+export const Ring = ({ path, done }: { path: Path; done: Set<string> }) => {
+  const n = path.lessons.filter(l => done.has(l.id)).length
+  return <span className={`ring ${n ? 'begun' : ''}`} style={{ background: `conic-gradient(var(--sun) ${(n / path.lessons.length) * 360}deg, var(--edge) 0)` }}><Portrait who={path.guide} wear={n ? wears[path.id] : undefined} /></span>
+}
 
+export function Course({ s }: { s: Stats }) {
+  const now = current(useStore().progress.attempts, s.done)
+  const next = now && nextIn(now, s.done)
+  const [mood, hello] = greeting(s, !now)
   return (
-    <div className="path">
+    <div className="course">
       <section className="now">
-        <Perch world={career.id} mood={mood} wears={career.id} level={rank(s.done.size).level} cutKey="path" />
+        <Perch place={now?.id ?? 'home'} who={now?.guide ?? 'Nell'} mood={mood} cutKey="course" />
         <Says>{hello}</Says>
-        <h1>{next ? next.title : career.name}</h1>
-        {next
-          ? <a className="btn" href={'#lesson-' + next.id}>{s.done.size ? 'Continue' : 'Start'}</a>
-          : <a className="btn" href="#explore">Explore another world</a>}
-        <div className="bar" role="img" aria-label={`${doneCount} of ${all.length} stops done`}><i style={{ width: `${(doneCount / all.length) * 100}%` }} /></div>
-        <p className="soft">{career.name}: {doneCount} of {all.length} done</p>
+        <h1>{next ? next.title : 'You finished the course'}</h1>
+        {now && <p className="soft">{now.name}</p>}
+        {next ? <a className="btn" href={'#lesson-' + next.id}>{s.done.size ? 'Continue' : 'Start'}</a> : <a className="btn" href="#jobs">Try a job</a>}
       </section>
-      {units.map(u => {
-        const at = u.lessons.map((_, i) => ({ x: MID + SWAY[(n + i) % SWAY.length], y: i * ROW + 44 }))
-        n += u.lessons.length
-        const curve = (count: number) => at.slice(0, count).reduce((d, p, i) => i ? `${d}C${at[i - 1].x} ${p.y - ROW / 2} ${p.x} ${p.y - ROW / 2} ${p.x} ${p.y}` : `M${p.x} ${p.y}`, '')
-        const reached = u.lessons.filter(l => s.done.has(l.id) || l === next).length
-        return (
-          <section key={u.id} className="unit">
-            <h2>{u.title}</h2><p>{u.about}</p>
-            <div className="trail" style={{ height: u.lessons.length * ROW }}>
-              <svg width="320" height={u.lessons.length * ROW} aria-hidden="true"><path d={curve(at.length)} /><path className="on" d={curve(reached)} /></svg>
-              {u.lessons.map((l, i) => {
-                const done = s.done.has(l.id), here = l === next
-                const open = done || here || (skipBasics && u.id === 'basics')
-                const body = <>
-                  <span className="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={done ? 'm5 13 5 5 9-11' : open ? 'M9 6.500v11l9-5.500Z' : 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v8H6Z'} /></svg></span>
-                  <b>{l.title}</b><span className="sr">{done ? ', done, tap to practise' : here ? ', next' : open ? ', optional' : ', locked: finish the one before'}</span>
-                </>
-                const props = { className: `stop ${done ? 'done' : ''} ${here ? 'here' : ''}`, style: { left: at[i].x, top: at[i].y - 44 } }
-                return open ? <a key={l.id} {...props} href={'#lesson-' + l.id}>{body}</a> : <div key={l.id} {...props}>{body}</div>
-              })}
-            </div>
-          </section>
-        )
-      })}
-      <details>
-        <summary>Path options</summary>
-        {skipBasics
-          ? <button className="link" onClick={() => setProfile({ skipBasics: false })}>Put the AI basics back</button>
-          : <button className="link" onClick={() => setProfile({ skipBasics: true })}>I already know the AI basics, skip them</button>}
-        <a href={'#career-' + career.id}>About this career</a>
-        <a href="#explore">Change career</a>
-      </details>
+      <div className="sheet">
+        {groups.map(([title, ids]) => <section key={title}>
+          <h2>{title}</h2>
+          <ol className="line">{ids.map(id => {
+            const i = paths.findIndex(p => p.id === id), p = paths[i], n = p.lessons.filter(l => s.done.has(l.id)).length, full = n === p.lessons.length
+            return <li key={id} className={full ? 'full' : ''}><a href={'#path-' + id} aria-current={p === now ? 'step' : undefined}>
+              <Ring path={p} done={s.done} />
+              <span><b>{i + 1}. {p.name}</b><small>{p.about}</small></span>
+              <em>{full ? 'Done' : `${n} of ${p.lessons.length}`}</em>
+            </a></li>
+          })}</ol>
+        </section>)}
+      </div>
+    </div>
+  )
+}
+
+export function PathPage({ path, s }: { path: Path; s: Stats }) {
+  const next = nextIn(path, s.done)
+  const at = path.lessons.map((_, i) => ({ x: MID + SWAY[i % 4], y: i * ROW + 44 }))
+  const curve = (n: number) => at.slice(0, n).reduce((d, p, i) => i ? `${d}C${at[i - 1].x} ${p.y - ROW / 2} ${p.x} ${p.y - ROW / 2} ${p.x} ${p.y}` : `M${p.x} ${p.y}`, '')
+  const reached = path.lessons.filter(l => s.done.has(l.id) || l === next).length
+  const after = paths[paths.indexOf(path) + 1]
+  return (
+    <div className="course">
+      <section className="now">
+        <Perch place={path.id} who={path.guide} mood={next ? 'happy' : 'proud'} cutKey={path.id} />
+        <h1>{path.name}</h1>
+        <p>{path.about}</p>
+      </section>
+      <div className="sheet">
+        <div className="trail" style={{ height: path.lessons.length * ROW }}>
+          <svg width="320" height={path.lessons.length * ROW} aria-hidden="true"><path d={curve(at.length)} /><path className="on" d={curve(reached)} /></svg>
+          {path.lessons.map((l, i) => {
+            const done = s.done.has(l.id), here = l === next
+            const body = <>
+              <span className="coin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={done ? 'm5 13 5 5 9-11' : here ? 'M9 6.500v11l9-5.500Z' : 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v8H6Z'} /></svg></span>
+              <b>{l.title}</b><span className="sr">{done ? ', done, tap to practise' : here ? ', next' : ', locked: finish the one before'}</span>
+            </>
+            const props = { className: `stop ${done ? 'done' : ''} ${here ? 'here' : ''}`, style: { left: at[i].x, top: at[i].y - 44 } }
+            return done || here ? <a key={l.id} {...props} href={'#lesson-' + l.id}>{body}</a> : <div key={l.id} {...props}>{body}</div>
+          })}
+        </div>
+        <div className="row mid">
+          {next ? <a className="btn" href={'#lesson-' + next.id}>{reached > 1 ? 'Continue' : 'Start this path'}</a> : after && <a className="btn" href={'#path-' + after.id}>Next: {after.name}</a>}
+          <a className="btn quiet" href="#course">All paths</a>
+        </div>
+      </div>
     </div>
   )
 }

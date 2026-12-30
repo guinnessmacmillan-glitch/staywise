@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stats, merge, nextLesson, careerById, parseProgress, emptyProgress } from '../shared/progress.ts'
+import { stats, merge, current, parseProgress, emptyProgress } from '../shared/progress.ts'
+import { paths } from '../shared/course.ts'
 import type { Attempt } from '../shared/types.ts'
 
 let n = 0
@@ -23,11 +24,13 @@ test('merging never counts an attempt twice', () => {
   assert.equal(merge({ profile: p, attempts: [x] }, { profile: p, attempts: [x, y] }).attempts.length, 2)
 })
 
-test('path starts with the taster and can skip the basics', () => {
-  const c = careerById('field')!
-  assert.equal(nextLesson(c, new Set(), false)!.id, 'field-taster')
-  assert.equal(nextLesson(c, new Set(['field-taster']), false)!.id, 'basics-1')
-  assert.equal(nextLesson(c, new Set(['field-taster']), true)!.id, 'asking-1')
+test('carries on where you left off, then moves to the next open path', () => {
+  const at = (...ids: string[]) => { const log = ids.map(id => a(id, '2026-03-01')); return current(log, new Set(ids))?.id }
+  assert.equal(at(), 'start')
+  assert.equal(at('basics-1', 'labor-1'), 'labor')
+  assert.equal(at('basics-1', 'care-1', 'care-2', 'care-3'), 'start')
+  assert.equal(at('field-taster'), 'start')
+  assert.equal(at(...paths.flatMap(p => p.lessons.map(l => l.id))), undefined)
 })
 
 test('bad progress is refused', () => {

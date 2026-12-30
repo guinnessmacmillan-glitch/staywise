@@ -1,13 +1,15 @@
-import type { Attempt, Career, Lesson, Profile, Progress, Unit } from './types.ts'
+import type { Attempt, Career, Lesson, Path, Profile, Progress } from './types.ts'
 import { careers } from './careers.ts'
-import { coreUnits } from './units.ts'
-import { stories } from './stories.ts'
+import { added, paths } from './course.ts'
+import { stories as older, type Story } from './stories.ts'
+
+export const stories: Record<string, Story> = { ...older, ...Object.fromEntries(Object.entries(added).map(([id, l]) => [id, l.story])) }
 
 export const emptyProgress = (): Progress => ({ profile: { careerId: null, skipBasics: false, updatedAt: 0 }, attempts: [] })
 
 export const careerById = (id: string | null | undefined) => careers.find(c => c.id === id)
 
-const allLessons: Lesson[] = [...coreUnits.flatMap(u => u.lessons), ...careers.flatMap(c => [c.taster, c.specialist])]
+const allLessons: Lesson[] = [...paths.flatMap(p => p.lessons), ...careers.flatMap(c => [c.taster, c.specialist])]
 
 /** Wraps a lesson in its example: the story first, then a question about it at the end. */
 const withStory = (l: Lesson): Lesson => {
@@ -21,16 +23,14 @@ const withStory = (l: Lesson): Lesson => {
 export const lessons = new Map(allLessons.map(l => [l.id, withStory(l)]))
 export const scoredCount = (l: Lesson) => l.exercises.filter(e => e.type !== 'learn' && e.type !== 'story').length
 
-/** The full path for a career: try the job, learn the shared skills, then specialise. */
-export const pathFor = (c: Career): Unit[] => [
-  { id: 'taster', title: 'See if it suits you', about: c.pitch, lessons: [c.taster] },
-  ...coreUnits,
-  { id: 'specialist', title: `Go further: ${c.short.toLowerCase()}`, about: 'Put it together on harder problems from the job.', lessons: [c.specialist] },
-]
+export const pathById = (id: string | null | undefined) => paths.find(p => p.id === id)
+export const pathOf = (lessonId: string) => paths.find(p => p.lessons.some(l => l.id === lessonId))
+export const nextIn = (p: Path, done: Set<string>) => p.lessons.find(l => !done.has(l.id))
 
-/** Next unfinished lesson on the path, or undefined when the path is complete. */
-export function nextLesson(c: Career, done: Set<string>, skipBasics: boolean) {
-  return pathFor(c).filter(u => !(skipBasics && u.id === 'basics')).flatMap(u => u.lessons).find(l => !done.has(l.id))
+/** Where to carry on: the path of the latest lesson if it is unfinished, else the first unfinished path. */
+export function current(attempts: Attempt[], done: Set<string>): Path | undefined {
+  const last = [...attempts].sort(byTime).reverse().map(a => pathOf(a.lessonId)).find(p => p)
+  return last && nextIn(last, done) ? last : paths.find(p => nextIn(p, done))
 }
 
 export const localDay = (d = new Date()) =>

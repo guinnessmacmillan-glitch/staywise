@@ -1,12 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { localDay, type stats } from '../shared/progress.ts'
-import type { Career } from '../shared/types.ts'
-import { careers } from '../shared/careers.ts'
-import { gear, learned, rank } from '../shared/almo.ts'
-import { stories } from '../shared/stories.ts'
-import { Almo, Says } from './Almo.tsx'
+import { localDay, stories, type stats } from '../shared/progress.ts'
+import { paths } from '../shared/course.ts'
+import { learned, rank } from '../shared/almo.ts'
+import { Says } from './Almo.tsx'
 import { Perch } from './stage/Stage.tsx'
-import { light } from './App.tsx'
+import { Ring } from './Path.tsx'
 import { deleteAccount, enter, hasAccounts, leave, useStore } from './store.ts'
 
 function useAction() {
@@ -65,16 +63,17 @@ function Account({ email, unsaved }: { email: string; unsaved: boolean }) {
   )
 }
 
-export function Me({ s, career }: { s: ReturnType<typeof stats>; career?: Career }) {
+export function Me({ s }: { s: ReturnType<typeof stats> }) {
   const r = rank(s.done.size)
+  const met = paths.filter(p => p.lessons.every(l => s.done.has(l.id)))
   const notes = [...s.done].reverse()
   const { email, unsaved } = useStore()
   const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d })
   return (
-    <div className="me band">
+    <div className="me">
       <section>
         <div className="who">
-          <Perch world={career?.id ?? 'home'} mood={notes.length ? 'happy' : 'listen'} wears={career?.id} level={r.level} cutKey="me" />
+          <Perch place="home" who={met.at(-1)?.guide ?? 'Priya'} mood={notes.length ? 'happy' : 'listen'} cutKey="me" />
           <Says>{!notes.length ? 'My notebook is empty. My confidence is not.' : r.next ? <>Teach me <b>{r.next} more {r.next === 1 ? 'lesson' : 'lessons'}</b> and I get promoted.</> : 'I made Teammate. Please keep checking my work.'}</Says>
         </div>
         <h1>Almo, your {r.name.toLowerCase()}</h1>
@@ -85,12 +84,10 @@ export function Me({ s, career }: { s: ReturnType<typeof stats>; career?: Career
         <h2>How you stay needed</h2>
         {notes.length
           ? <ul className="notes">{notes.map(id => <li key={id}><b>{stories[id].move}</b><span>Almo learned: {learned[id]}</span></li>)}</ul>
-          : <p>Each lesson adds one real step to your playbook here. <a href="#explore">Pick a job to try</a></p>}
-        <h2>Gear</h2>
-        <ul className="gear">{careers.map(c => {
-          const got = s.done.has(c.taster.id)
-          return <li key={c.id} className={got ? '' : 'locked'} style={light(c.id)}><a href={'#career-' + c.id}><Almo wears={got ? c.id : undefined} mood={got ? 'proud' : 'listen'} /><b>{got ? gear[c.id] : 'Not yet'}</b><span>{c.short}</span></a></li>
-        })}</ul>
+          : <p>Each lesson adds one real step to your playbook here. <a href="#course">Start the first one</a></p>}
+        <h2>Your crew</h2>
+        <p className="soft">Finish a path and the person who led it joins you.</p>
+        <ul className="crew">{paths.map(p => <li key={p.id} className={met.includes(p) ? 'in' : ''}><a href={'#path-' + p.id}><Ring path={p} done={s.done} /><b>{p.guide}</b><span>{p.name}</span></a></li>)}</ul>
         <h2>Last 7 days</h2>
         <ol className="week">{week.map(d => {
           const on = s.days.has(localDay(d))

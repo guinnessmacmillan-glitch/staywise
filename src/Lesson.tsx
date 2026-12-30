@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { careerById, localDay, scoredCount, stats } from '../shared/progress.ts'
+import { localDay, nextIn, pathOf, scoredCount, stats, stories } from '../shared/progress.ts'
 import { careers } from '../shared/careers.ts'
+import { paths } from '../shared/course.ts'
 import type { Exercise, Lesson } from '../shared/types.ts'
-import { finishLesson, setProfile, useStore } from './store.ts'
-import { stories } from '../shared/stories.ts'
-import { light } from './App.tsx'
+import { finishLesson, useStore } from './store.ts'
 import { Reveal, Says } from './Almo.tsx'
 import type { Mood } from './faces.ts'
 import { Perch } from './stage/Stage.tsx'
-import { chanceRight, gear, learned, rank, tipFor, type Tip } from '../shared/almo.ts'
+import type { Cam } from './stage/scene.ts'
+import { chanceRight, learned, rank, tipFor, type Tip } from '../shared/almo.ts'
 
 const any = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)]
 
@@ -32,17 +32,17 @@ function shuffled(n: number) {
 
 const size = (e: Exercise) => e.type === 'choice' ? e.options.length : e.type === 'order' || e.type === 'sort' ? e.items.length : 0
 
-/** What Almo is doing on stage. A new `move` string plays the move once. */
-type Act = { mood: Mood; move?: string }
+/** What is happening on stage. A new `move` string plays the move once. */
+type Act = { mood: Mood; feels?: Mood; cam?: Cam; move?: string }
 
 /** The opening example, told in three shots and a takeaway. */
 function StoryScene({ id, act, onDone }: { id: string; act: (a: Act) => void; onDone: () => void }) {
   const s = stories[id]
   const [beat, setBeat] = useState(0)
   const head = useRef<HTMLHeadingElement>(null)
-  const shots: [string, string, Mood][] = [[`${s.who}, ${s.job.startsWith('AI') ? s.job : s.job[0].toLowerCase() + s.job.slice(1)}`, s.beats[0], 'listen'], ['What the AI did', s.beats[1], 'sure'], [`What ${s.who} did`, s.beats[2], 'proud']]
-  const [title, text, mood] = shots[beat]
-  useEffect(() => { act({ mood, move: beat ? `hop-story${beat}` : undefined }); head.current?.focus() }, [beat])
+  const shots: [string, string, Act][] = [[`${s.who}, ${s.job.startsWith('AI') ? s.job : s.job[0].toLowerCase() + s.job.slice(1)}`, s.beats[0], { mood: 'listen', feels: 'listen', cam: 'wide' }], ['What the AI did', s.beats[1], { mood: 'sure', feels: 'listen', cam: 'almo' }], [`What ${s.who} did`, s.beats[2], { mood: 'oops', feels: 'proud', cam: 'person' }]]
+  const [title, text, scene] = shots[beat]
+  useEffect(() => { act({ ...scene, move: beat ? `hop-story${beat}` : undefined }); head.current?.focus() }, [beat])
   return <>
     <div className="q film" key={beat}>
       <div className="reel" aria-hidden="true">{shots.map((_, i) => <i key={i} className={i <= beat ? 'on' : ''} />)}</div>
@@ -65,7 +65,7 @@ function Question({ ex, again, taught, act, onDone }: { ex: Exclude<Exercise, { 
   useEffect(() => { act({ mood: ex.type === 'learn' ? 'listen' : tip ? 'sure' : again ? 'worried' : 'listen' }); head.current?.focus() }, [])
 
   if (ex.type === 'learn') return <>
-    <div className="q learn"><Says>Teach me this one. I'm taking notes.</Says><h1 ref={head} tabIndex={-1}>{ex.title}</h1><p>{ex.body}</p></div>
+    <div className="q learn"><Says>Teach me this one. I'm taking notes.</Says><h1 ref={head} tabIndex={-1}>{ex.title}</h1><p>{ex.body}</p>{ex.source && <small>Source: <a href={ex.source[1]} target="_blank" rel="noreferrer">{ex.source[0]}</a></small>}</div>
     <footer><div><button className="btn" onClick={() => onDone(true, false)}>Got it</button></div></footer>
   </>
 
@@ -85,7 +85,7 @@ function Question({ ex, again, taught, act, onDone }: { ex: Exclude<Exercise, { 
   return <>
     <div className="q">
       <h1 ref={head} tabIndex={-1}>{ex.q}</h1>
-      <div className="line">
+      <div className="hint">
         <Says live>{react ? <b>{react.line}</b> : tip ? <>{tip.lead} <b>{tip.text}</b></> : again ? 'Second go. I will keep quiet this time.' : 'They all look the same to me.'}</Says>
       </div>
       {ex.type === 'choice' && <div className="options">
@@ -134,8 +134,10 @@ function Roll({ to }: { to: number }) {
 
 export function LessonPage({ lesson }: { lesson: Lesson }) {
   const { progress } = useStore()
-  const owner = careers.find(c => c.taster.id === lesson.id || c.specialist.id === lesson.id)
-  const mine = careerById(progress.profile.careerId)
+  const path = pathOf(lesson.id)
+  const job = careers.find(c => c.taster.id === lesson.id || c.specialist.id === lesson.id)
+  const place = path?.id ?? job!.id
+  const who = stories[lesson.id].who
   const [queue, setQueue] = useState(() => lesson.exercises.map((_, i) => i))
   const [step, setStep] = useState(0)
   const [missed, setMissed] = useState<Set<number>>(new Set())
@@ -143,10 +145,8 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
   const [caught, setCaught] = useState(0)
   const [act, setAct] = useState<Act>({ mood: 'listen' })
   const total = scoredCount(lesson)
-  const wears = owner?.id ?? mine?.id
-  const world = wears ?? 'home'
   const now = stats(progress.attempts, localDay())
-  const exit = owner && owner.id !== mine?.id ? '#career-' + owner.id : mine ? '#path' : '#explore'
+  const exit = path ? '#path-' + path.id : '#career-' + job!.id
 
   const done = (right: boolean, gotAlmo: boolean) => {
     if (gotAlmo) setCaught(caught + 1)
@@ -163,17 +163,19 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
     const first = !before.done.has(lesson.id)
     const perfect = missed.size === 0
     const promoted = rank(now.done.size).level > rank(before.done.size).level
+    const pathDone = path && !nextIn(path, now.done)
     const news = [
-      first && owner?.taster.id === lesson.id && `Almo earned new gear: ${gear[owner.id].toLowerCase()}.`,
+      first && pathDone && `${path.name} is finished. ${path.guide} joined your crew.`,
       promoted && `Almo was promoted to ${rank(now.done.size).name}.`,
     ].filter(Boolean).join(' ')
-    const undecided = owner && lesson.id === owner.taster.id && owner.id !== mine?.id
+    const after = pathDone ? paths[paths.indexOf(path) + 1] : undefined
+    const next = path ? nextIn(path, now.done) : job!.taster.id === lesson.id ? job!.specialist : undefined
     return (
-      <div className="finish" style={light(world)}>
-        <Perch world={world} mood="proud" wears={wears} level={rank(now.done.size).level} move={`party-${lesson.id}`} cutKey="finish" />
+      <div className="finish">
+        <Perch place={place} who={who} mood="proud" move={`party-${lesson.id}`} cutKey="finish" />
         <div className="enter">
           <Says>{first ? 'New in my notebook: ' : 'Still true: '}<b>{learned[lesson.id]}</b></Says>
-          <h1>{undecided ? 'Could you see yourself doing this?' : perfect ? 'Nothing got past you' : 'You taught Almo something'}</h1>
+          <h1>{job?.taster.id === lesson.id ? 'Could you see yourself doing this?' : perfect ? 'Nothing got past you' : 'You taught Almo something'}</h1>
           {news && <p className="news">{news}</p>}
           <dl>
             <div><dt>XP earned</dt><dd>+<Roll to={now.xp - before.xp} /></dd></div>
@@ -183,9 +185,8 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
           </dl>
           <section className="move"><h2>Your move today</h2><p>{stories[lesson.id].move}</p></section>
           <div className="row">
-            {undecided
-              ? <><button className="btn" onClick={() => { setProfile({ careerId: owner.id }); location.hash = 'path' }}>Choose this path</button><a className="btn quiet" href="#explore">Try another job</a></>
-              : <a className="btn" href={exit}>Continue</a>}
+            {next ? <a className="btn" href={'#lesson-' + next.id}>{path ? 'Next lesson' : 'Go further'}</a> : after ? <a className="btn" href={'#path-' + after.id}>Next: {after.name}</a> : null}
+            <a className={next || after ? 'btn quiet' : 'btn'} href={exit}>{path ? 'Back to the path' : 'Back to the job'}</a>
           </div>
         </div>
       </div>
@@ -194,12 +195,12 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
 
   const ex = lesson.exercises[queue[step]]
   return (
-    <div className={`lesson ${ex.type === 'story' ? 'wide' : ''}`} style={light(world)}>
+    <div className={`lesson ${ex.type === 'story' ? 'wide' : ''}`}>
       <header>
         <a href={exit}>Leave</a>
         <div className="bar" role="progressbar" aria-label="Lesson progress" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={step}><i style={{ width: `${(step / queue.length) * 100}%` }} /></div>
       </header>
-      <Perch world={world} mood={act.mood} move={act.move && `${act.move}-${step}`} wears={wears} level={rank(before.done.size).level} cutKey={ex.type === 'story' ? 'film' : 'ask'} />
+      <Perch place={place} who={who} {...act} move={act.move && `${act.move}-${step}`} cutKey={ex.type === 'story' ? 'film' : 'ask'} />
       {ex.type === 'story'
         ? <StoryScene key={step} id={ex.id} act={setAct} onDone={() => done(true, false)} />
         : <Question key={step} ex={ex} again={step >= lesson.exercises.length} taught={before.done.size} act={setAct} onDone={done} />}

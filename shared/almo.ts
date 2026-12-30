@@ -1,4 +1,5 @@
 import type { Exercise } from './types.ts'
+import { added } from './course.ts'
 
 /** What Almo writes in its notebook after each lesson. */
 export const learned: Record<string, string> = {
@@ -23,20 +24,17 @@ export const learned: Record<string, string> = {
   'risk-pro': 'Help people first. Then find out what I did.',
   'field-taster': 'It was snow. I said sensor. It was snow.',
   'field-pro': 'If you smell gas, do not ask me. Leave.',
+  ...Object.fromEntries(Object.entries(added).map(([id, l]) => [id, l.note])),
 }
 
-export const gear: Record<string, string> = {
-  automation: 'Headphones', quality: 'Magnifier', coach: 'Coach cap', creative: 'Beret', risk: 'Smart tie', field: 'Hard hat',
-}
-
-const ranks: [number, string][] = [[11, 'Teammate'], [6, 'Assistant'], [3, 'Helper'], [0, 'Trainee']]
+const ranks: [number, string][] = [[30, 'Teammate'], [15, 'Assistant'], [5, 'Helper'], [0, 'Trainee']]
 export const rank = (done: number) => {
   const i = ranks.findIndex(([n]) => done >= n)
   return { name: ranks[i][1], level: ranks.length - 1 - i, next: i > 0 ? ranks[i - 1][0] - done : 0 }
 }
 
 /** Almo gets a little better as you teach it, but never good enough to trust blindly. */
-export const chanceRight = (done: number) => Math.min(0.15 + done * 0.025, 0.4)
+export const chanceRight = (done: number) => Math.min(0.15 + done * 0.008, 0.4)
 
 /** Almo's opinion. `pick` and `bucket` say what it chose. Spot questions leave it stumped. */
 export interface Tip { lead: string; text: string; right: boolean; pick: number; bucket?: 0 | 1 }
