@@ -1,0 +1,45 @@
+export type Exercise =
+  /** A short teaching card. Not scored. */
+  | { type: 'learn'; title: string; body: string }
+  /** The FIRST option is the correct one; the app shuffles them. */
+  | { type: 'choice'; q: string; context?: string; options: string[]; why: string }
+  /** Tap the part of a piece of AI output that has the problem. */
+  | { type: 'spot'; q: string; parts: string[]; answer: number; why: string }
+  /** Items are written in the correct order; the app shuffles them. */
+  | { type: 'order'; q: string; items: string[]; why: string }
+  /** Each item belongs in bucket 0 or 1. */
+  | { type: 'sort'; q: string; buckets: [string, string]; items: [string, 0 | 1][]; why: string }
+
+export interface Lesson { id: string; title: string; exercises: Exercise[] }
+export interface Unit { id: string; title: string; about: string; lessons: Lesson[] }
+
+export interface Career {
+  id: string
+  name: string
+  short: string
+  color: string
+  ink: string
+  pitch: string
+  day: string[]
+  aiDoes: string[]
+  youDo: string[]
+  skills: string[]
+  start: string[]
+  honest: string
+  taster: Lesson
+  specialist: Lesson
+}
+
+/** One finished run through a lesson. XP, streak and progress all derive from these. */
+export interface Attempt {
+  id: string
+  lessonId: string
+  /** Exercises answered correctly on the first try. */
+  correct: number
+  /** Learner's local calendar day, YYYY-MM-DD. */
+  day: string
+  at: number
+}
+
+export interface Profile { careerId: string | null; skipBasics: boolean; updatedAt: number }
+export interface Progress { profile: Profile; attempts: Attempt[] }

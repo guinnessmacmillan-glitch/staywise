@@ -1,0 +1,83 @@
+import type { Unit } from './types.ts'
+
+/** Units every career path shares. The first one can be skipped by people who know the basics. */
+export const coreUnits: Unit[] = [
+  {
+    id: 'basics', title: 'How AI really works', about: 'What it is, what it is good at, and where it slips.',
+    lessons: [
+      { id: 'basics-1', title: 'A very good guesser', exercises: [
+        { type: 'learn', title: 'It predicts what comes next', body: 'Chatbots are built on language models. A model learns patterns from huge amounts of text, then writes by predicting what is likely to come next. That makes it fluent. It does not make it right.' },
+        { type: 'choice', q: 'A chatbot answers in a confident, polished tone. What does that tell you?', options: ['Nothing about whether it is true', 'It looked the answer up', 'It has seen this exact question before', 'It is at least 90% sure'], why: 'Tone comes from the writing patterns it learned. A wrong answer can sound exactly as confident as a right one.' },
+        { type: 'choice', q: 'You ask for three books on a rare topic. One of them does not exist. What happened?', options: ['It wrote something that fits the pattern of a book title', 'It is hiding the real book from you', 'The book was deleted from the internet', 'You typed the question wrong'], why: 'This is often called a hallucination: something that looks right but was made up. Niche topics are riskier.' },
+        { type: 'sort', q: 'How much checking does each one need before you use it?', buckets: ['Quick look', 'Careful check'], items: [['Ideas for a party theme', 0], ['The dose of a medicine', 1], ['A friendlier version of your text', 0], ['A legal deadline', 1]], why: 'Ask what happens if it is wrong. The higher the stakes, the more checking you do.' },
+        { type: 'choice', q: 'Which is the best way to think of a chatbot?', options: ['A fast helper whose work you review', 'A search engine that never misses', 'A person who knows you well', 'A calculator for words'], why: 'It can save you a lot of time, but you are still responsible for what you use.' },
+      ] },
+      { id: 'basics-2', title: 'Strong here, shaky there', exercises: [
+        { type: 'learn', title: 'Its skills are uneven', body: 'AI can summarise a long report in seconds, then get a simple detail wrong. It can be great at one task and poor at one that looks almost the same. The people who do well with it learn where the edges are by testing.' },
+        { type: 'sort', q: 'Which tasks suit AI, and which need a person in charge?', buckets: ['Good fit for AI', 'Person in charge'], items: [['First draft of a product description', 0], ['Telling someone they lost their job', 1], ['Turning messy notes into a list', 0], ['Deciding who gets a loan appeal', 1]], why: 'AI is strong at drafts and reshaping text. Decisions that change someone\'s life need a person who can be held responsible.' },
+        { type: 'choice', q: 'AI did well on ten of your emails. What should you assume about using it for contracts?', options: ['Test it on contracts separately', 'It will do just as well', 'It will certainly fail', 'Contracts are only longer emails'], why: 'Skill at one task does not carry over reliably. Test on the real task, with examples where you know the answer.' },
+        { type: 'choice', q: 'Your chatbot has no web access. What will it be weakest on?', options: ['What happened this morning', 'How to structure an essay', 'What a metaphor is', 'Rewording a sentence'], why: 'Without a connection to live information, it only has its training data plus whatever you give it.' },
+        { type: 'order', q: 'You want to try AI on a new task. Put the steps in order.', items: ['Pick a task where you know the right answer', 'Let the AI try it', 'Compare its answer with yours', 'Decide how far to trust it on that task'], why: 'Starting with known answers shows you the mistakes before they cost you anything.' },
+      ] },
+      { id: 'basics-3', title: 'Tasks change, jobs shift', exercises: [
+        { type: 'learn', title: 'Think in tasks, not job titles', body: 'A job is a bundle of tasks. AI usually takes over some tasks before it replaces a whole job. No job is guaranteed to be safe, but you can move toward the tasks that are harder to hand over.' },
+        { type: 'choice', q: 'What is the most useful question to ask about your own job?', options: ['Which of my tasks could AI do, and which need me?', 'Will AI take my job, yes or no?', 'How do I avoid ever using AI?', 'Which job is 100% safe?'], why: 'A yes or no answer gives you nothing to act on. A list of tasks shows you where to build skill.' },
+        { type: 'sort', q: 'Sort these parts of a shop manager\'s job.', buckets: ['Easier to hand to AI', 'Harder to hand over'], items: [['Drafting the weekly rota', 0], ['Calming an upset customer in person', 1], ['Summarising sales figures', 0], ['Coaching a nervous new starter', 1]], why: 'Work built on trust, physical presence and responsibility is harder to hand over than work on a screen with a clear pattern.' },
+        { type: 'choice', q: 'AI now writes the first draft of your reports. What is the smartest use of the time you gain?', options: ['Better questions, checking and advice', 'Making the reports longer', 'Rewriting each draft from scratch', 'Hiding that you use AI'], why: 'Your value moves to what surrounds the draft: asking the right question, checking it, and helping people act on it.' },
+        { type: 'choice', q: 'An advert promises a course that makes you "AI-proof for life". What is fair to say?', options: ['No one can promise that', 'It is true if the course is long', 'It is true for tech jobs', 'It is true if you get a certificate'], why: 'Nobody knows exactly how work will change. The honest goal is to be adaptable and harder to replace.' },
+      ] },
+    ],
+  },
+  {
+    id: 'asking', title: 'Asking well', about: 'Get useful work out of AI, whatever your job is.',
+    lessons: [
+      { id: 'asking-1', title: 'Give it the full picture', exercises: [
+        { type: 'learn', title: 'It only knows what you tell it', body: 'Imagine a bright temp on their first day. They do not know your customer, your boss or your goal. A good request covers four things: the task, the background, who it is for, and what the result should look like.' },
+        { type: 'choice', q: 'You need an email about a late delivery. Which request will work best?', options: ['Write a 4-sentence apology to a regular customer. Order is 3 days late, arriving Friday. Offer free delivery next time.', 'Write a really amazing, professional, world-class email about a delivery that is late. Make it perfect.', 'Late delivery email please, as quickly as you can, thank you very much.', 'You are the best writer in the world. Write about deliveries.'], why: 'It has the task, the facts, the reader and the length. Praise and big adjectives add nothing the AI can use.' },
+        { type: 'spot', q: 'Tap the part of this request that is too vague to help.', parts: ['Write a notice for our gym members.', 'The pool closes 3 to 7 March for repairs.', 'Make it good.', 'Keep it under 60 words.'], answer: 2, why: '"Good" could mean anything. Say what good looks like: friendly, clear, with the dates first.' },
+        { type: 'choice', q: 'The answer is correct but far too complicated for your reader. What is missing from your request?', options: ['Who it is for', 'A politer tone', 'The word "please"', 'A longer explanation of AI'], why: 'Name the reader. "For a 12-year-old" and "for an engineer" give very different answers.' },
+        { type: 'sort', q: 'Is each detail useful background, or noise?', buckets: ['Useful', 'Noise'], items: [['The reader has never used the product', 0], ['You are a genius', 1], ['It must fit on one page', 0], ['This is super important!!!', 1]], why: 'Useful details change what a good answer looks like. Noise does not.' },
+      ] },
+      { id: 'asking-2', title: 'Show, then steer', exercises: [
+        { type: 'learn', title: 'Examples beat adjectives', body: 'If you want a certain style, paste in one or two examples you like. Then treat the first answer as a draft. Say exactly what to change, and go again.' },
+        { type: 'choice', q: 'You want product blurbs that sound like your brand. What is the best move?', options: ['Paste in three blurbs you already love', 'Ask for a "unique brand voice"', 'Ask for ten and hope one fits', 'Tell it to be creative'], why: 'Examples show length, rhythm and word choice all at once. Those are hard to describe.' },
+        { type: 'choice', q: 'The first draft is close, but too formal. What do you say next?', options: ['Same content, but how you would say it to a neighbour. Cut "hereby" and "regarding".', 'Try again.', 'That is wrong.', 'Make it better.'], why: 'Say what to keep, what to change and how. "Try again" just makes it guess.' },
+        { type: 'order', q: 'Put this working session in order.', items: ['Explain the task and paste an example', 'Read the first draft', 'Say what to keep and what to change', 'Check the facts in the final version'], why: 'Shape the draft first, then check facts last, because each new draft can bring in new mistakes.' },
+        { type: 'choice', q: 'After a long chat, the answers are getting muddled. What often helps?', options: ['Start fresh with a clean summary of what you need', 'Repeat the same message', 'Write in capitals', 'Wait an hour'], why: 'Long chats fill up with old directions. A fresh start with a clear summary removes the clutter.' },
+      ] },
+      { id: 'asking-3', title: 'Break it down safely', exercises: [
+        { type: 'learn', title: 'Small steps, safe data', body: 'Big jobs go better in stages, because you can catch mistakes between them. And before you paste anything, ask if you are allowed to share it. Private details do not belong in a tool your workplace has not approved.' },
+        { type: 'order', q: 'You are planning a community event with AI. Put the stages in order.', items: ['Agree the goal and budget', 'Ask for a few different plans', 'Pick one and get a task list', 'Draft the invitations'], why: 'Each stage builds on a choice you made. Drafting invitations first would lock in a plan you never picked.' },
+        { type: 'sort', q: 'Your workplace has not approved this chatbot. What can you paste in?', buckets: ['Fine to share', 'Keep out'], items: [['A made-up example customer', 0], ['A real customer\'s phone number', 1], ['Text from your public website', 0], ['A colleague\'s medical note', 1]], why: 'Public and invented information is fine. Personal and confidential details are not.' },
+        { type: 'choice', q: 'You want help replying to a real complaint. What is the safest way?', options: ['Remove names and identifying details first', 'Paste it all, then delete the chat', 'Paste it all, but ask it to keep a secret', 'Send a screenshot instead'], why: 'Asking for secrecy does nothing, and deleting a chat may not remove every copy. Leave the details out from the start.' },
+        { type: 'choice', q: 'Why ask for a plan before a long piece of work?', options: ['You can fix the direction while it is cheap', 'Plans are always correct', 'It uses up the chat', 'It makes the AI try harder'], why: 'Changing one line of a plan takes seconds. Redoing ten pages does not.' },
+      ] },
+    ],
+  },
+  {
+    id: 'checking', title: 'Checking its work', about: 'The judgement that makes you worth hiring.',
+    lessons: [
+      { id: 'checking-1', title: 'Catch the slip', exercises: [
+        { type: 'learn', title: 'Check what would hurt', body: 'You cannot check every word. Go first to the parts that are both easy to get wrong and costly if they are: names, numbers, dates, quotes, sources and promises.' },
+        { type: 'spot', q: 'The notes say: "Meeting Tuesday 3pm, Room 4, bring sales figures." Tap the mistake in the AI summary.', parts: ['The team meets on Tuesday', 'at 3pm in Room 4.', 'Sales figures are needed.', 'Lunch will be provided.'], answer: 3, why: 'Nobody mentioned lunch. AI can add details that sound natural, so look for extras as well as errors.' },
+        { type: 'spot', q: 'Tap the line where the maths is wrong.', parts: ['12 chairs at £20 is £240.', '3 tables at £50 is £150.', 'Delivery is £30.', 'The total is £440.'], answer: 3, why: '240 + 150 + 30 = 420. Always redo totals yourself, or with a calculator.' },
+        { type: 'choice', q: 'The AI gives a perfect quote from a famous scientist. Before you print it, you should:', options: ['Find the original source', 'Ask the AI if it is sure', 'Check that it sounds like them', 'Add quotation marks'], why: 'AI can invent quotes, and asking if it is sure is not proof. Find where the words were really said.' },
+        { type: 'choice', q: 'You have five minutes to check a flyer. What comes first?', options: ['The date, address and price', 'The adjectives', 'The font', 'The length of the sentences'], why: 'A dull adjective costs nothing. A wrong date means nobody turns up.' },
+      ] },
+      { id: 'checking-2', title: 'Fair to everyone?', exercises: [
+        { type: 'learn', title: 'It learned from us, flaws included', body: 'AI learns from human writing and records, so it can repeat unfair patterns. These are easy to miss, because each single answer may look fine. Ask who might be treated differently, then compare.' },
+        { type: 'choice', q: 'A hiring tool was trained on ten years of a company\'s past hires, who were mostly men. What is the risk?', options: ['It learns to prefer people like past hires', 'It will hire too many people', 'It will be slow', 'None, because data is neutral'], why: 'Past choices are baked into the data. The tool can copy an old bias and make it look objective.' },
+        { type: 'choice', q: 'How could you test a tool for unfair treatment?', options: ['Change only the name and compare the results', 'Ask it if it is biased', 'Read one result closely', 'Run the same input twice'], why: 'If only the name changes and the result does too, you have found something worth looking into.' },
+        { type: 'spot', q: 'Tap the part of this job advert that could shut people out unfairly.', parts: ['We need a receptionist.', 'You will greet visitors and take calls.', 'Ideal for a young, energetic person.', 'Training is provided.'], answer: 2, why: 'Asking for a "young" person excludes people by age, and in many places it is unlawful. Describe the work instead.' },
+        { type: 'choice', q: 'You spot a pattern that seems unfair. What now?', options: ['Write down examples and raise it', 'Quietly fix the one you saw', 'Assume someone else knows', 'Stop checking, it is only a tool'], why: 'Examples let other people see the pattern. Fixing one case leaves the cause in place.' },
+      ] },
+      { id: 'checking-3', title: 'Own the decision', exercises: [
+        { type: 'learn', title: '"The AI said so" is not a reason', body: 'If you use the work, you own the result. People trust those who can explain a decision, admit doubt and put mistakes right. AI cannot be held responsible for you.' },
+        { type: 'choice', q: 'Your report had a wrong number from AI, and the client noticed. What do you say?', options: ['I missed that. Here is the right figure and how I will prevent it.', 'The AI made a mistake, not me.', 'It is only one number.', 'Everyone has this problem with AI.'], why: 'Owning it and fixing it protects trust. Blaming the tool tells them that nobody checked.' },
+        { type: 'sort', q: 'Can AI act alone, or should a person approve it?', buckets: ['Can run alone', 'Person approves'], items: [['Sorting photos by date', 0], ['Refusing an insurance claim', 1], ['Suggesting tags for articles', 0], ['Sending an email to every customer', 1]], why: 'Ask two things: how bad is a mistake, and can it be undone? If it is bad or permanent, put a person in the way.' },
+        { type: 'choice', q: 'AI recommends one option, but your experience says it is wrong. What is best?', options: ['Work out why you disagree, then decide', 'Go with the AI, it has more data', 'Go with your gut and say nothing', 'Flip a coin'], why: 'A disagreement is useful. You may know something it does not, or it may have noticed something you missed.' },
+        { type: 'order', q: 'Put a responsible AI workflow in order.', items: ['Decide what a good result looks like', 'Get a draft from the AI', 'Check the risky parts', 'Approve it in your own name'], why: 'If you set the standard first, you judge the draft against your goal and not against how nice it sounds.' },
+      ] },
+    ],
+  },
+]
