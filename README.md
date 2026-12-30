@@ -18,7 +18,7 @@ Needs Node 22.18 or newer. `PORT` and `DB_PATH` are optional. In production, ser
 - `shared/almo.ts`, `src/Almo.tsx`: Almo the robot, its notes, advice and drawing. `DESIGN.md` has the rules for its voice and the look.
 - `server/`: accounts and saved progress (Express, SQLite).
 - `src/`: the React app. Works without an account; guest progress moves into an account at sign-up.
-- `npm run build:preview`: one HTML file without accounts, for demos.
+- `npm run build:preview`: one HTML file without accounts. Every push to `main` publishes it to GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Not built yet
 

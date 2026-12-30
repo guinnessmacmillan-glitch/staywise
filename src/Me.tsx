@@ -97,7 +97,7 @@ export function Me({ s, career }: { s: ReturnType<typeof stats>; career?: Career
       </section>
       {hasAccounts
         ? email ? <Account email={email} unsaved={unsaved} /> : <AccountForm />
-        : <section><h2>This is a preview</h2><p>Progress is kept in this browser only. Accounts are part of the full app.</p></section>}
+        : <section><h2>You are playing as a guest</h2><p>Your progress is kept in this browser only. Clearing your browser data erases it. There are no accounts yet.</p></section>}
     </div>
   )
 }
