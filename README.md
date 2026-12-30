@@ -15,6 +15,7 @@ Needs Node 22.18 or newer. `PORT` and `DB_PATH` are optional. In production, ser
 
 - `shared/careers.ts`, `shared/units.ts`: all careers and lessons. Edit these to change content. In a `choice`, the first option is the right one; the app shuffles.
 - `shared/progress.ts`: XP, streaks and unlocking, all worked out from the list of finished lessons.
+- `shared/almo.ts`, `src/Almo.tsx`: Almo the robot, its notes, advice and drawing. `DESIGN.md` has the rules for its voice and the look.
 - `server/`: accounts and saved progress (Express, SQLite).
 - `src/`: the React app. Works without an account; guest progress moves into an account at sign-up.
 - `npm run build:preview`: one HTML file without accounts, for demos.

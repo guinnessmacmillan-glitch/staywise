@@ -1,4 +1,4 @@
-:root { color-scheme: light dark; --bg: light-dark(#ffffff, #0e1116); --ink: light-dark(#14110f, #f4f5f7); --soft: light-dark(#5b5854, #b3b8c2); --rule: light-dark(#d9d8d5, #343a46); --good: light-dark(#d6f5e3, #0d3f28); --bad: light-dark(#ffe1dc, #55201a); --goodline: #00a05a; --badline: #e6261f; }
+:root { color-scheme: light dark; --bg: light-dark(#ffffff, #0e1116); --ink: light-dark(#14110f, #f4f5f7); --soft: light-dark(#5b5854, #b3b8c2); --rule: light-dark(#d9d8d5, #343a46); --good: light-dark(#d6f5e3, #0d3f28); --bad: light-dark(#ffe1dc, #55201a); --goodline: #00a05a; --badline: #e6261f; --limb: light-dark(#14110f, #a9b1bf); --spring: cubic-bezier(.3, 1.7, .5, 1); }
 :root[data-theme=light] { color-scheme: light }
 :root[data-theme=dark] { color-scheme: dark }
 * { box-sizing: border-box; min-width: 0 }
@@ -19,7 +19,7 @@ li + li { margin-top: 6px }
 .band { padding: clamp(28px, 4vw, 56px) max(16px, calc((100% - 1120px) / 2)) }
 .row { display: flex; flex-wrap: wrap; gap: 12px }
 
-.btn { display: inline-block; min-height: 52px; padding: 13px 24px; border: 2px solid transparent; border-radius: 26px; background: var(--ink); color: var(--bg); font-weight: 800; text-decoration: none; text-align: center }
+.btn { display: inline-block; min-height: 52px; padding: 13px 24px; border: 2px solid transparent; border-radius: 26px; transition: transform .3s var(--spring); background: var(--ink); color: var(--bg); font-weight: 800; text-decoration: none; text-align: center }
 .btn.line { background: var(--line); color: var(--on-line) }
 .btn.ink { background: var(--on-line); color: var(--line) }
 .btn.ghost { background: none; border-color: currentColor; color: var(--on-line) }
@@ -59,22 +59,25 @@ li + li { margin-top: 6px }
 .honest { background: var(--ink); color: var(--bg); display: grid; gap: 10px }
 .honest p { font-size: 19px }
 
-.path-page { display: grid; grid-template-columns: 300px minmax(0, 560px); justify-content: center; gap: 64px }
-.path-page aside { display: grid; gap: 14px; align-content: start; position: sticky; top: 32px; align-self: start }
-.path-page h1 { font-size: 36px }
+.now { background: var(--line); color: var(--on-line); --almo: #ffffff; --limb: #14110f; display: grid; grid-template-columns: 200px minmax(0, 420px); gap: 40px; justify-content: center; align-items: center }
+.now > div { display: grid; gap: 16px; justify-items: start }
+.now h1 { font-size: clamp(30px, 5vw, 44px) }
+.path-page { width: min(100% - 32px, 560px); margin: 40px auto; display: grid; gap: 12px }
+.path-page details { border-top: 1px solid var(--rule); padding-top: 12px }
+.path-page summary { font-weight: 600; min-height: 44px; padding: 10px 0; cursor: pointer }
+.path-page details > * { display: block; margin-bottom: 8px }
 .today { color: var(--soft) }
 .track { position: relative }
 .track > svg { position: absolute; left: 0; top: 0 }
 .rail { fill: none; stroke: var(--rule); stroke-width: 14; stroke-linejoin: round }
 .rail.on { stroke: var(--line) }
-.sign { position: relative; display: flex; align-items: center }
-.sign > div { width: 100%; background: var(--line); color: var(--on-line); padding: 14px 20px; border-radius: 10px }
+.sign { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding-left: 92px }
+.sign p { color: var(--soft); line-height: 1.35 }
+.rider { flex: none; width: 80px; margin-right: -8px }
 .stop { position: relative; display: flex; align-items: center; gap: 18px; text-decoration: none }
-.dot { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--bg); border: 7px solid var(--rule); display: grid; place-items: center }
+.dot { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--bg); border: 7px solid var(--rule); display: grid; place-items: center }
 .dot svg { width: 22px; fill: none; stroke: var(--bg); stroke-width: 4 }
 .done .dot { background: var(--ink); border-color: var(--ink) }
-.here .dot { border-color: var(--ink); box-shadow: 0 0 0 7px var(--line); animation: pulse 1.6s ease-in-out infinite alternate }
-@keyframes pulse { to { transform: scale(1.1) } }
 .name { color: var(--soft); font-size: 15px }
 .name b { display: block; font-size: 18px; line-height: 1.25 }
 .done .name b, .here .name b { color: var(--ink) }
@@ -86,11 +89,10 @@ li + li { margin-top: 6px }
 .lesson .bar { flex: 1 }
 .q { flex: 1; width: min(100% - 32px, 680px); margin: 0 auto; padding: 24px 0 40px; display: grid; gap: 24px; align-content: start }
 .q h1 { font-size: clamp(25px, 4.5vw, 34px); line-height: 1.15 }
-.learn { align-content: center }
 .learn h1 { font-size: clamp(34px, 7vw, 52px); line-height: 1.05 }
 .learn p { font-size: 20px }
 .options { display: grid; gap: 12px }
-.q button { border: 2px solid var(--rule); background: var(--bg); border-radius: 14px; padding: 14px 18px; min-height: 52px; text-align: left; opacity: 1; color: var(--ink) }
+.q button { border: 2px solid var(--rule); background: var(--bg); border-radius: 20px; transition: transform .3s var(--spring); padding: 14px 18px; min-height: 52px; text-align: left; opacity: 1; color: var(--ink) }
 .q button:not(:disabled):hover { border-color: var(--ink) }
 .q .picked { border-color: var(--line); box-shadow: inset 0 0 0 2px var(--line) }
 .q .right { border-color: var(--goodline); background: var(--good) }
@@ -98,8 +100,8 @@ li + li { margin-top: 6px }
 .q .num { display: flex; align-items: center; gap: 14px }
 .num i { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid currentColor; font-style: normal; font-weight: 800; display: grid; place-items: center; line-height: 1 }
 .num small { margin-left: auto; font-size: 14px; flex: none }
-.sheet { display: grid; border: 2px solid var(--ink); border-radius: 14px; overflow: hidden }
-.sheet button { border-radius: 0; border-color: transparent; font-size: 18px }
+.sheet { display: grid; border: 2px solid var(--ink); border-radius: 28px; overflow: hidden }
+.sheet button { border-radius: 0; padding-inline: 24px; border-color: transparent; font-size: 18px }
 .sheet button:focus-visible { outline-offset: -5px }
 .sort { display: grid }
 .sort fieldset { border: 0; border-top: 1px solid var(--rule); margin: 0; padding: 0 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
@@ -122,7 +124,7 @@ dd { font-size: 48px; line-height: 1.1; font-weight: 800 }
 .me section, form { display: grid; gap: 20px; align-content: start }
 form { gap: 10px }
 label { font-weight: 600; margin-top: 6px }
-input:not([type=checkbox]) { width: 100%; min-height: 48px; padding: 10px 14px; border: 2px solid var(--rule); border-radius: 12px; background: var(--bg) }
+input:not([type=checkbox]) { width: 100%; min-height: 48px; padding: 10px 14px; border: 2px solid var(--rule); border-radius: 20px; background: var(--bg) }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px }
 .check input { width: 22px; height: 22px; accent-color: var(--line) }
 .error { color: light-dark(#b3180f, #ff9b90); font-weight: 600 }
@@ -133,14 +135,61 @@ input:not([type=checkbox]) { width: 100%; min-height: 48px; padding: 10px 14px; 
 .week i { position: relative; display: block; width: 30px; height: 30px; margin: 0 auto 6px; border-radius: 50%; border: 6px solid var(--rule); background: var(--bg) }
 .week .on i { background: var(--line); border-color: var(--ink) }
 
+.almo { display: block; width: 100%; height: auto; overflow: visible; flex: none }
+.almo .eyes { transform-origin: 100px 96px; animation: blink 4.5s infinite }
+.almo.hop { animation: hop .7s var(--spring) }
+.almo.shake { animation: shake .5s ease-out }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1) } 97.5% { transform: scaleY(.1) } }
+@keyframes hop { 0% { transform: translateY(0) scale(1.08, .9) } 40% { transform: translateY(-18%) } 100% { transform: none } }
+@keyframes shake { 20% { transform: rotate(-7deg) } 45% { transform: rotate(6deg) } 70% { transform: rotate(-3deg) } 100% { transform: none } }
+.btn:not(:disabled):active, .q button:not(:disabled):active { transform: scale(.96) }
+
+.says { position: relative; background: #fff; color: #14110f; border: 3px solid #14110f; border-radius: 28px; padding: 14px 20px; line-height: 1.35; max-width: 44ch }
+.says::before { content: ''; position: absolute; left: -11px; top: calc(50% - 8px); width: 16px; height: 16px; background: #fff; border: solid #14110f; border-width: 0 0 3px 3px; transform: rotate(45deg) }
+.talk { display: flex; align-items: center; gap: 24px }
+.talk .almo { width: 104px }
+.talk.big .almo { width: 150px }
+.meet { display: flex; align-items: center; gap: 24px }
+.meet .almo { width: 170px }
+.jobs { scroll-margin-top: 0 }
+.career-top .title { display: flex; justify-content: space-between; align-items: center; gap: 24px; width: 100% }
+.career-top .title > div { display: grid; gap: 16px; font-size: 20px }
+.career-top .almo { width: clamp(110px, 20vw, 190px); --almo: #ffffff; --limb: #14110f }
+
+.finish { position: relative; overflow: hidden; --almo: #ffffff; --limb: #14110f }
+.finish > div:not(.confetti) { gap: 24px; position: relative }
+.cheer { display: flex; align-items: center; gap: 24px }
+.cheer .almo { width: clamp(120px, 28vw, 190px) }
+.cheer .says { font-size: 18px }
+.news { font-size: 20px; font-weight: 600 }
+.confetti { position: absolute; inset: 0; pointer-events: none }
+.confetti i { position: absolute; top: -24px; width: 14px; height: 14px; animation: fall 2s cubic-bezier(.3, .2, .6, 1) both }
+@keyframes fall { to { transform: translateY(110vh) rotate(500deg) } }
+
+.notes { list-style: none; padding: 0; border: 3px solid var(--ink); border-radius: 28px; overflow: hidden }
+.notes li { margin: 0; padding: 14px 20px; font-weight: 600 }
+.notes li + li { border-top: 1px solid var(--rule) }
+.gear { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 12px }
+.gear li { margin: 0 }
+.gear a { display: grid; justify-items: center; text-align: center; text-decoration: none; line-height: 1.3 }
+.gear .almo { width: 84px; margin-bottom: 8px }
+.gear span { color: var(--soft); font-size: 15px }
+.gear .locked .almo { opacity: .3 }
+
 @media (max-width: 760px) {
   .top { flex-wrap: wrap }
   .top nav { order: 3; width: 100% }
   .top nav a { flex: 1; text-align: center }
   .hero, .me, .split, .facts, .career { grid-template-columns: minmax(0, 1fr) }
-  .path-page { grid-template-columns: minmax(0, 1fr); gap: 16px }
-  .path-page aside { position: static }
+  .now { grid-template-columns: 104px minmax(0, 1fr); gap: 16px }
   .lesson footer > div { flex-direction: column; align-items: stretch; gap: 12px }
   .lesson footer p:empty { display: none }
 }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }
+@media (max-width: 760px) {
+  .talk, .meet, .cheer { gap: 18px }
+  .talk .almo { width: 78px }
+  .talk.big .almo, .meet .almo { width: 116px }
+  .says { padding: 12px 16px }
+  .q { gap: 18px; padding-top: 12px }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } .confetti { display: none } }

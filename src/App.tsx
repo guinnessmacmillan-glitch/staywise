@@ -41,9 +41,9 @@ export function App() {
       </header>
       <main>
         {viewed ? <CareerPage key={viewed.id} career={viewed} s={s} />
-          : tab === 'me' ? <Me s={s} />
+          : tab === 'me' ? <Me s={s} career={career} />
           : tab === 'path' && career ? <Path career={career} s={s} />
-          : <Explore current={career} />}
+          : <Explore current={career} s={s} />}
       </main>
     </div>
   )

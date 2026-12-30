@@ -1,5 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { localDay, type stats } from '../shared/progress.ts'
+import type { Career } from '../shared/types.ts'
+import { careers } from '../shared/careers.ts'
+import { gear, learned, rank } from '../shared/almo.ts'
+import { Almo, Says } from './Almo.tsx'
+import { lineStyle } from './App.tsx'
 import { deleteAccount, enter, hasAccounts, leave, useStore } from './store.ts'
 
 function useAction() {
@@ -58,17 +63,32 @@ function Account({ email, unsaved }: { email: string; unsaved: boolean }) {
   )
 }
 
-export function Me({ s }: { s: ReturnType<typeof stats> }) {
+export function Me({ s, career }: { s: ReturnType<typeof stats>; career?: Career }) {
+  const r = rank(s.done.size)
+  const notes = [...s.done].reverse()
   const { email, unsaved } = useStore()
   const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d })
   return (
     <div className="me band">
       <section>
-        <h1>{s.done.size ? `${s.done.size} ${s.done.size === 1 ? 'lesson' : 'lessons'} finished` : 'Your progress starts here'}</h1>
+        <div className="talk big">
+          <Almo mood={notes.length ? 'proud' : 'listen'} wears={career?.id} level={r.level} />
+          <Says>{!notes.length ? 'My notebook is empty. My confidence is not.' : r.next ? <>Teach me <b>{r.next} more {r.next === 1 ? 'lesson' : 'lessons'}</b> and I get promoted.</> : 'I made Teammate. Please keep checking my work.'}</Says>
+        </div>
+        <h1>Almo, your {r.name.toLowerCase()}</h1>
         <dl>
           <div><dt>Total XP</dt><dd>{s.xp}</dd></div>
           <div><dt>Day streak</dt><dd>{s.streak}</dd></div>
         </dl>
+        <h2>What you taught Almo</h2>
+        {notes.length
+          ? <ul className="notes">{notes.map(id => <li key={id}>{learned[id]}</li>)}</ul>
+          : <p>Finish a lesson and Almo writes down what it learned. <a href="#explore">Pick a job to try</a></p>}
+        <h2>Gear</h2>
+        <ul className="gear">{careers.map(c => {
+          const got = s.done.has(c.taster.id)
+          return <li key={c.id} className={got ? '' : 'locked'} style={lineStyle(c)}><a href={'#career-' + c.id}><Almo wears={got ? c.id : undefined} mood={got ? 'proud' : 'listen'} /><b>{got ? gear[c.id] : 'Not yet'}</b><span>{c.short}</span></a></li>
+        })}</ul>
         <h2>Last 7 days</h2>
         <ol className="week">{week.map(d => {
           const on = s.days.has(localDay(d))
