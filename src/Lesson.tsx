@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { localDay, nextIn, pathOf, scoredCount, stats, stories } from '../shared/progress.ts'
+import { localDay, missing, nextIn, opened, pathOf, scoredCount, stats, stories, typedRight } from '../shared/progress.ts'
 import { careers } from '../shared/careers.ts'
 import { paths } from '../shared/course.ts'
 import type { Exercise, Lesson } from '../shared/types.ts'
 import { finishLesson, useStore } from './store.ts'
 import { Reveal, Says } from './Almo.tsx'
 import type { Mood } from './faces.ts'
+import { play, setSound, soundOn } from './sound.ts'
 import { Perch } from './stage/Stage.tsx'
 import type { Cam } from './stage/scene.ts'
 import { chanceRight, learned, rank, tipFor, type Tip } from '../shared/almo.ts'
@@ -13,13 +14,20 @@ import { chanceRight, learned, rank, tipFor, type Tip } from '../shared/almo.ts'
 const any = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)]
 
 /** What Almo says once the answer is in. `followed` means the learner took its advice. */
-function reaction(tip: Tip | null, right: boolean, followed: boolean): { mood: Mood; line: string } {
+function reaction(type: Exercise['type'], tip: Tip | null, right: boolean, followed: boolean): { mood: Mood; line: string } {
+  if (!tip && type !== 'spot') return right ? { mood: 'proud', line: any(['I am writing that one down.', 'Show-off. Do it again.', 'You did that with your own brain?']) } : { mood: 'worried', line: any(['I would have said the same. That should worry you.', 'It comes back later. So do I.']) }
   if (!tip) return right ? { mood: 'proud', line: any(['How did you see that?', 'Good eyes. I have two and missed it.']) } : { mood: 'worried', line: 'I could not find it either.' }
   if (tip.right) return right
     ? { mood: 'proud', line: any(['I got one right! Thanks for checking anyway.', 'See? Sometimes I know things.']) }
     : { mood: 'worried', line: 'I had a point that time. Hard to tell with me, I know.' }
   if (right) return { mood: 'oops', line: any(['I was 100% sure. I was also wrong. Thanks.', 'You caught me.', 'Good thing you checked.', 'Oh. That would have been bad.']) }
   return followed ? { mood: 'oops', line: any(['We were both sure. We were both wrong.', 'You trusted me. Sorry about that.']) } : { mood: 'worried', line: 'I got it wrong too. Let\'s read why.' }
+}
+
+/** What Almo says while you work on something it has no answer for. */
+const mutter: Partial<Record<Exercise['type'], string>> = {
+  spot: 'They all look the same to me.', match: 'I matched them by length. It did not go well.', build: 'I put them in alphabetical order. Very tidy. Very wrong.',
+  type: 'I know this one. It starts with a letter.', write: 'I would open with "Dear Sir or Madam". You go first.',
 }
 
 /** Returns a shuffled list of indexes, never in the original order. */
@@ -30,7 +38,7 @@ function shuffled(n: number) {
   return a
 }
 
-const size = (e: Exercise) => e.type === 'choice' ? e.options.length : e.type === 'order' || e.type === 'sort' ? e.items.length : 0
+const size = (e: Exercise) => e.type === 'choice' ? e.options.length : e.type === 'order' || e.type === 'sort' ? e.items.length : e.type === 'match' ? e.pairs.length : e.type === 'build' ? e.words.length + e.extra.length : 0
 
 /** What is happening on stage. A new `move` string plays the move once. */
 type Act = { mood: Mood; feels?: Mood; cam?: Cam; move?: string }
@@ -54,6 +62,35 @@ function StoryScene({ id, act, onDone }: { id: string; act: (a: Act) => void; on
   </>
 }
 
+type Of<K extends Exercise['type']> = Extract<Exercise, { type: K }>
+
+/** Tap one on each side. Pairs lock as you find them. */
+function Match({ ex, mix, onDone }: { ex: Of<'match'>; mix: number[]; onDone: (slips: number) => void }) {
+  const [left] = useState(() => shuffled(ex.pairs.length))
+  const [held, setHeld] = useState<[side: number, i: number] | null>(null)
+  const [found, setFound] = useState<number[]>([])
+  const [miss, setMiss] = useState<[number, number] | null>(null)
+  const slips = useRef(0)
+  const tap = (side: number, i: number) => {
+    setMiss(null)
+    if (!held || held[0] === side) return setHeld(held?.[1] === i ? null : [side, i])
+    setHeld(null)
+    if (held[1] !== i) { slips.current++; play('wrong'); return setMiss(side ? [held[1], i] : [i, held[1]]) }
+    play('tap')
+    const all = [...found, i]
+    setFound(all)
+    if (all.length === ex.pairs.length) onDone(slips.current)
+  }
+  return <div className="match">
+    <p>Tap one on the left, then its partner on the right.</p>
+    {[left, mix].map((list, side) => <div key={side}>{list.map(i => {
+      const on = held?.[0] === side && held[1] === i, ok = found.includes(i)
+      return <button key={i} disabled={ok} aria-pressed={on} className={ok ? 'right' : on ? 'picked' : miss?.[side] === i ? 'slip' : ''} onClick={() => tap(side, i)}>{ex.pairs[i][side]}</button>
+    })}</div>)}
+    <span className="sr" aria-live="polite">{miss ? 'Not a pair. Try again.' : found.length ? `${found.length} of ${ex.pairs.length} pairs found` : ''}</span>
+  </div>
+}
+
 /** One exercise. `answer` holds option, part or item indexes, or a bucket per item. */
 function Question({ ex, again, taught, act, onDone }: { ex: Exclude<Exercise, { type: 'story' }>; again: boolean; taught: number; act: (a: Act) => void; onDone: (right: boolean, caught: boolean) => void }) {
   const [tip] = useState(() => again ? null : tipFor(ex, chanceRight(taught)))
@@ -61,6 +98,9 @@ function Question({ ex, again, taught, act, onDone }: { ex: Exclude<Exercise, { 
   const [mix] = useState(() => shuffled(size(ex)))
   const [answer, setAnswer] = useState<number[]>([])
   const [checked, setChecked] = useState(false)
+  const [text, setText] = useState('')
+  const [mine, setMine] = useState(false)
+  const slips = useRef(0)
   const head = useRef<HTMLHeadingElement>(null)
   useEffect(() => { act({ mood: ex.type === 'learn' ? 'listen' : tip ? 'sure' : again ? 'worried' : 'listen' }); head.current?.focus() }, [])
 
@@ -69,25 +109,50 @@ function Question({ ex, again, taught, act, onDone }: { ex: Exclude<Exercise, { 
     <footer><div><button className="btn" onClick={() => onDone(true, false)}>Got it</button></div></footer>
   </>
 
+  const tiles = ex.type === 'build' ? [...ex.words, ...ex.extra] : []
   const right =
-    ex.type === 'choice' ? answer[0] === 0
+    ex.type === 'match' ? slips.current < 2
+    : ex.type === 'build' ? answer.length === ex.words.length && answer.every((v, i) => v === i)
+    : ex.type === 'type' ? typedRight(ex.answers, text)
+    : ex.type === 'write' ? mine || ex.needs.every(([, ok]) => ok.test(text))
+    : ex.type === 'choice' ? answer[0] === 0
     : ex.type === 'spot' ? answer[0] === ex.answer
     : ex.type === 'order' ? answer.every((v, i) => v === i)
     : ex.items.every((it, i) => it[1] === answer[i])
-  const ready = ex.type === 'order' ? answer.length === ex.items.length
+  const ready = ex.type === 'match' ? checked
+    : ex.type === 'build' ? answer.length > 1
+    : ex.type === 'type' ? !!text.trim()
+    : ex.type === 'write' ? text.trim().split(/\s+/).length > 4
+    : ex.type === 'order' ? answer.length === ex.items.length
     : ex.type === 'sort' ? ex.items.every((_, i) => answer[i] !== undefined)
     : answer.length === 1
   const followed = !!tip && (ex.type === 'sort' ? answer[tip.pick] === tip.bucket : answer[0] === tip.pick)
   const caught = right && !!tip && !tip.right
-  const check = () => { setChecked(true); const r = reaction(tip, right, followed); setReact(r); act({ mood: r.mood, move: `${right ? 'hop' : 'shake'}-${ex.q}` }) }
+  const check = (ok = right) => { setChecked(true); play(ok ? 'right' : 'wrong'); const r = reaction(ex.type, tip, ok, followed); setReact(r); act({ mood: r.mood, move: `${ok ? 'hop' : 'shake'}-${ex.q}` }) }
   const mark = (isRight: boolean, picked: boolean) => !checked ? (picked ? 'picked' : '') : isRight ? 'right' : picked ? 'wrong' : ''
 
   return <>
     <div className="q">
       <h1 ref={head} tabIndex={-1}>{ex.q}</h1>
       <div className="hint">
-        <Says live>{react ? <b>{react.line}</b> : tip ? <>{tip.lead} <b>{tip.text}</b></> : again ? 'Second go. I will keep quiet this time.' : 'They all look the same to me.'}</Says>
+        <Says live>{react ? <b>{react.line}</b> : tip ? <>{tip.lead} <b>{tip.text}</b></> : again ? 'Second go. I will keep quiet this time.' : mutter[ex.type]}</Says>
       </div>
+      {ex.type === 'match' && <Match ex={ex} mix={mix} onDone={n => { slips.current = n; check(n < 2) }} />}
+      {ex.type === 'build' && <div className="build">
+        <div className={'said ' + (checked ? (right ? 'right' : 'wrong') : '')} role="group" aria-label="Your sentence">{answer.map(i => <button key={i} disabled={checked} onClick={() => { play('tap'); setAnswer(answer.filter(v => v !== i)) }}>{tiles[i]}</button>)}</div>
+        {!checked && <div className="bank" role="group" aria-label="Words to use. Some do not belong.">{mix.map(i => <button key={i} disabled={checked || answer.includes(i)} onClick={() => { play('tap'); setAnswer([...answer, i]) }}>{tiles[i]}</button>)}</div>}
+        {checked && !right && <p className="sample"><b>It goes:</b> {ex.words.join(' ')}</p>}
+      </div>}
+      {ex.type === 'type' && <form className="gap" onSubmit={e => { e.preventDefault(); if (ready && !checked) check() }}>
+        <p>{ex.before}<input aria-label="Missing word" className={checked ? (right ? 'right' : 'wrong') : ''} value={text} readOnly={checked} onChange={e => setText(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={40} style={{ width: `${Math.max(7, text.length + 2)}ch` }} />{ex.after}</p>
+        {checked && !right && <p className="sample"><b>The word:</b> {ex.answers[0]}</p>}
+      </form>}
+      {ex.type === 'write' && <div className="write">
+        <textarea aria-label="Your answer" rows={4} maxLength={600} value={text} readOnly={checked} placeholder="Write it your way" onChange={e => setText(e.target.value)} />
+        <ul>{ex.needs.map(([label, ok]) => { const got = mine || ok.test(text); return <li key={label} className={got ? 'got' : ''}><i aria-hidden="true">{got ? '✓' : ''}</i>{label}<span className="sr">{got ? ', found' : ', not found yet'}</span></li> })}</ul>
+        {checked && <p className="sample"><b>One way to say it:</b> {ex.sample}</p>}
+        {checked && !right && <button className="own" onClick={() => { setMine(true); check(true) }}>Mine covers it in other words</button>}
+      </div>}
       {ex.type === 'choice' && <div className="options">
         {ex.context && <p>{ex.context}</p>}
         {mix.map(i => <button key={i} disabled={checked} aria-pressed={answer[0] === i} className={mark(i === 0, answer[0] === i)} onClick={() => setAnswer([i])}>{ex.options[i]}</button>)}
@@ -114,7 +179,7 @@ function Question({ ex, again, taught, act, onDone }: { ex: Exclude<Exercise, { 
     </div>
     <footer className={checked ? (right ? 'good' : 'bad') : ''}>
       <div>
-        <p role="status">{checked && <><b>{right ? 'Right.' : 'Not quite.'}</b> {ex.why}</>}</p>
+        <p role="status">{checked && <><b>{right ? (ex.type === 'write' ? 'Well put.' : 'Right.') : 'Not quite.'}</b> {ex.why}</>}</p>
         <button className="btn" disabled={!ready} onClick={() => checked ? onDone(right, caught) : check()}>{checked ? 'Next' : 'Check'}</button>
       </div>
     </footer>
@@ -143,6 +208,8 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
   const [missed, setMissed] = useState<Set<number>>(new Set())
   const [before] = useState(() => stats(progress.attempts, localDay()))
   const [caught, setCaught] = useState(0)
+  const [run, setRun] = useState(0)
+  const [sound, sound_] = useState(soundOn)
   const [act, setAct] = useState<Act>({ mood: 'listen' })
   const total = scoredCount(lesson)
   const now = stats(progress.attempts, localDay())
@@ -150,14 +217,20 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
 
   const done = (right: boolean, gotAlmo: boolean) => {
     if (gotAlmo) setCaught(caught + 1)
+    const type = lesson.exercises[queue[step]].type
+    if (type !== 'learn' && type !== 'story') setRun(right ? run + 1 : 0)
     const i = queue[step]
     const misses = right ? missed : new Set(missed).add(i)
     const q = right ? queue : [...queue, i] // Missed questions come back at the end.
     setMissed(misses)
     setQueue(q)
-    if (step + 1 === q.length) finishLesson(lesson.id, total - misses.size)
+    if (step + 1 === q.length) { finishLesson(lesson.id, total - misses.size); play('win') }
     setStep(step + 1)
   }
+
+  const shut = job && missing(job, before.done).length > 0
+  useEffect(() => { if (shut) location.replace(exit) }, [])
+  if (shut) return null
 
   if (step >= queue.length) {
     const first = !before.done.has(lesson.id)
@@ -166,6 +239,7 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
     const pathDone = path && !nextIn(path, now.done)
     const news = [
       first && pathDone && `${path.name} is finished. ${path.guide} joined your crew.`,
+      ...opened(before.done, now.done).map(c => `New job open: ${c.name}.`),
       promoted && `Almo was promoted to ${rank(now.done.size).name}.`,
     ].filter(Boolean).join(' ')
     const after = pathDone ? paths[paths.indexOf(path) + 1] : undefined
@@ -199,6 +273,8 @@ export function LessonPage({ lesson }: { lesson: Lesson }) {
       <header>
         <a href={exit}>Leave</a>
         <div className="bar" role="progressbar" aria-label="Lesson progress" aria-valuemin={0} aria-valuemax={queue.length} aria-valuenow={step}><i style={{ width: `${(step / queue.length) * 100}%` }} /></div>
+        {run > 1 && <b className="combo" key={run}>{run} in a row</b>}
+        <button className="mute" aria-pressed={sound} aria-label="Sound" onClick={() => { setSound(!sound); sound_(!sound) }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={sound ? 'M4 10v4h4l5 4V6l-5 4ZM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11' : 'M4 10v4h4l5 4V6l-5 4ZM17 10l4 4m0-4-4 4'} /></svg></button>
       </header>
       <Perch place={place} who={who} {...act} move={act.move && `${act.move}-${step}`} cutKey={ex.type === 'story' ? 'film' : 'ask'} />
       {ex.type === 'story'

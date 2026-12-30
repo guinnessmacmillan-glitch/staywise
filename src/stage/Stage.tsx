@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import type { Box, Shot } from './scene.ts'
 import { Almo, Portrait } from '../Almo.tsx'
-import { wears } from '../worlds.ts'
 
 /*
  * One 3D scene lives behind the whole app. A screen leaves room with <Perch>,
@@ -41,5 +40,5 @@ export function Perch({ className = '', cutKey = '', ...s }: Shot & { className?
   useLayoutEffect(() => { perch = ref.current; scene?.cut() }, [cutKey])
   const key = JSON.stringify(s)
   useLayoutEffect(() => { shot = JSON.parse(key); scene?.set(shot) }, [key])
-  return <div ref={ref} className={`perch ${className}`} aria-hidden="true">{isFlat && <><Portrait who={s.who} wear={wears[s.place]} /><Almo mood={s.mood} /></>}</div>
+  return <div ref={ref} className={`perch ${className}`} aria-hidden="true">{isFlat && <><Portrait who={s.who} /><Almo mood={s.mood} /></>}</div>
 }

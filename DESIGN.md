@@ -1,36 +1,20 @@
-# Staywise design language
+# Staywise design
 
-Read this before building any screen.
+**Genre:** Character, on a quiet stage. **The gap:** apps about AI are dark, purple and glowing. This one is daylight, clay and people at work.
 
-**Genre:** Character standing in Atmosphere. A living robot, lit like a film, in a world you step into.
+- **Colour:** paper `#f1eeea`, white cards, warm ink `#1f1d1a`. One accent, hard-hat yellow `#ffc21f`, always as a fill with ink on it. Each place on stage has one yellow thing. Right is yellow with a tick. Wrong is ink with a cross.
+- **Type:** Gabarito, one family. **Shape:** 32 sheets, 16 to 20 for things you press. Buttons have a solid lower edge and sink.
+- **Material:** matte clay. 28 people in `src/worlds.ts`, each with clothes and tools for their job. Almo is the only robot.
+- **Movement:** people are built from joints in `src/stage/people.ts` and moved by springs in `src/stage/scene.ts`. Eyes move first, then the head, then the body. They walk in, breathe, shift weight and fidget. Reduced motion shows stills.
+- **Almo:** very sure, often wrong, happy to be corrected. The learner's job is to catch it.
+- **Voice:** short, plain, a little dry. No promises that any job is safe.
 
-## Almo
-- A trainee AI, short for "almost right". Eager, very sure of itself, often wrong, never mean, glad to be corrected. Almo is "it".
-- **Its job:** it gives an opinion in the questions and the learner checks it. It is sometimes right, so ignoring it does not work either.
-- **Its story:** asleep in the dark until the learner wakes it. It earns gear by trying careers and moves from Trainee to Teammate.
-- Moods live in `src/faces.ts`. Every appearance needs a reason and a mood.
-- White gloss shell, black glass visor, and an **opal core** that glows brighter as it learns. Opal is our one owned material: use it for precious things only.
+## Learning
 
-## The stage
-- One 3D scene sits behind the whole app. A screen makes room with `<Perch>` and the camera glides there. Never add a second canvas.
-- Six worlds in `src/worlds.ts`. Each has its own light, weather and floating objects. The world's lead colour is the only accent on its screens.
-- Text sits on the dark lower part of the shot. Add a scrim before you shrink the picture.
-- It must still work without WebGL (flat Almo) and with reduced motion (still frames).
+Skills come first. Ten paths go from general to specific, and each job opens when its two paths are finished (`needs` in `shared/progress.ts`).
 
-## Lessons
-1. **Example:** three film shots. The situation, what the AI did, what the person did. Marked as made up.
-2. **Idea:** one short teaching card.
-3. **Questions:** catch Almo's mistakes.
-4. **Back to the example:** what made that person hard to replace?
-5. **Your move:** one real thing to do today. It joins the learner's playbook.
+A lesson is an example in three shots, a teaching card, then a mix: pick, sort, order, spot, match, build a sentence, type a word, write an answer. Missed questions come back at the end. Every lesson ends with something to do that day.
 
-## Voice
-- Short, dry, first person for Almo. It may joke about itself, never about the learner. No guilt when a streak breaks.
-- Explanations, errors, account and safety text stay plain.
-- Never promise that a job is AI-proof.
+Writing is checked by looking for a few words, not by AI. So the app shows a strong example, and the learner can say "mine covers it".
 
-## Look and motion
-- Always dark. Gabarito only: 700 for titles, 600 for headings, 400 to 500 for text.
-- Green and red mean right and wrong, nothing else. No emoji, no stat-card grids.
-- One job per screen, one bright button.
-- `--glide` for things that arrive, `--spring` for things you touch. Captions arrive word by word.
+The method behind this look is in `.claude/skills/premium-app-look`.

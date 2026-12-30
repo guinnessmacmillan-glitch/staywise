@@ -1,6 +1,7 @@
 import type { Attempt, Career, Lesson, Path, Profile, Progress } from './types.ts'
 import { careers } from './careers.ts'
 import { added, paths } from './course.ts'
+import { practice } from './practice.ts'
 import { stories as older, type Story } from './stories.ts'
 
 export const stories: Record<string, Story> = { ...older, ...Object.fromEntries(Object.entries(added).map(([id, l]) => [id, l.story])) }
@@ -11,12 +12,15 @@ export const careerById = (id: string | null | undefined) => careers.find(c => c
 
 const allLessons: Lesson[] = [...paths.flatMap(p => p.lessons), ...careers.flatMap(c => [c.taster, c.specialist])]
 
-/** Wraps a lesson in its example: the story first, then a question about it at the end. */
+/** Wraps a lesson in its example: the story first, hands-on practice in between, then a question about the story at the end. */
 const withStory = (l: Lesson): Lesson => {
-  const s = stories[l.id]
+  const s = stories[l.id], [make, say] = practice[l.id]
   return { ...l, exercises: [
     { type: 'story', id: l.id },
-    ...l.exercises,
+    ...l.exercises.slice(0, 2),
+    make,
+    ...l.exercises.slice(2),
+    say,
     { type: 'choice', q: `Back to ${s.who}. What made them hard to replace?`, options: s.keep, why: s.why },
   ] }
 }
@@ -26,6 +30,26 @@ export const scoredCount = (l: Lesson) => l.exercises.filter(e => e.type !== 'le
 export const pathById = (id: string | null | undefined) => paths.find(p => p.id === id)
 export const pathOf = (lessonId: string) => paths.find(p => p.lessons.some(l => l.id === lessonId))
 export const nextIn = (p: Path, done: Set<string>) => p.lessons.find(l => !done.has(l.id))
+
+/** The paths that teach the skills for each job. Finish both and the job opens. */
+export const needs: Record<string, [string, string]> = { automation: ['asking', 'business'], quality: ['asking', 'checking'], coach: ['human', 'asking'], creative: ['human', 'business'], risk: ['checking', 'safe'], field: ['labor', 'checking'] }
+/** Paths still to finish before a job opens. Anyone who tried the job before this rule existed keeps it. */
+export const missing = (c: Career, done: Set<string>): Path[] => done.has(c.taster.id) ? [] : needs[c.id].map(id => pathById(id)!).filter(p => nextIn(p, done))
+export const opened = (before: Set<string>, now: Set<string>) => careers.filter(c => missing(c, before).length && !missing(c, now).length)
+
+/** One slip of the finger is fine in longer words. Case, spaces and punctuation never matter. */
+export function typedRight(answers: string[], typed: string) {
+  const tidy = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const t = tidy(typed)
+  return answers.map(tidy).some(a => a === t || (a.length > 4 && /^\D+$/.test(a) && near(a, t)))
+}
+function near(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 1) return false
+  let i = 0; while (i < a.length && a[i] === b[i]) i++
+  let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++
+  const x = a.slice(i, a.length - j), y = b.slice(i, b.length - j)
+  return (x.length <= 1 && y.length <= 1) || (x.length === 2 && x[0] === y[1] && x[1] === y[0])
+}
 
 /** Where to carry on: the path of the latest lesson if it is unfinished, else the first unfinished path. */
 export function current(attempts: Attempt[], done: Set<string>): Path | undefined {

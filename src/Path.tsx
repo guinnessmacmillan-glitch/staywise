@@ -1,8 +1,8 @@
 import { paths } from '../shared/course.ts'
-import { current, nextIn, type stats } from '../shared/progress.ts'
+import { careers } from '../shared/careers.ts'
+import { current, missing, needs, nextIn, type stats } from '../shared/progress.ts'
 import type { Path } from '../shared/types.ts'
 import { useStore } from './store.ts'
-import { wears } from './worlds.ts'
 import { Portrait, Says } from './Almo.tsx'
 import type { Mood } from './faces.ts'
 import { Perch } from './stage/Stage.tsx'
@@ -26,7 +26,7 @@ function greeting(s: Stats, finished: boolean): [Mood, string] {
 /** Someone's portrait with a yellow ring that closes as you finish their path. */
 export const Ring = ({ path, done }: { path: Path; done: Set<string> }) => {
   const n = path.lessons.filter(l => done.has(l.id)).length
-  return <span className={`ring ${n ? 'begun' : ''}`} style={{ background: `conic-gradient(var(--sun) ${(n / path.lessons.length) * 360}deg, var(--edge) 0)` }}><Portrait who={path.guide} wear={n ? wears[path.id] : undefined} /></span>
+  return <span className={`ring ${n ? 'begun' : ''}`} style={{ background: `conic-gradient(var(--sun) ${(n / path.lessons.length) * 360}deg, var(--edge) 0)` }}><Portrait who={path.guide} /></span>
 }
 
 export function Course({ s }: { s: Stats }) {
@@ -54,6 +54,11 @@ export function Course({ s }: { s: Stats }) {
             </a></li>
           })}</ol>
         </section>)}
+        <section>
+          <h2>Jobs you can open</h2>
+          <p className="soft">Each job needs two paths. Learn the skills and it is yours to try.</p>
+          <ul className="open">{careers.map(c => { const n = missing(c, s.done).length; return <li key={c.id}><a href={'#career-' + c.id}><b>{c.name}</b><em className={n ? '' : 'on'}>{n ? `${n} path${n > 1 ? 's' : ''} to go` : 'Open'}</em></a></li> })}</ul>
+        </section>
       </div>
     </div>
   )
@@ -65,12 +70,14 @@ export function PathPage({ path, s }: { path: Path; s: Stats }) {
   const curve = (n: number) => at.slice(0, n).reduce((d, p, i) => i ? `${d}C${at[i - 1].x} ${p.y - ROW / 2} ${p.x} ${p.y - ROW / 2} ${p.x} ${p.y}` : `M${p.x} ${p.y}`, '')
   const reached = path.lessons.filter(l => s.done.has(l.id) || l === next).length
   const after = paths[paths.indexOf(path) + 1]
+  const opens = careers.filter(c => needs[c.id].includes(path.id) && missing(c, s.done).length)
   return (
     <div className="course">
       <section className="now">
         <Perch place={path.id} who={path.guide} mood={next ? 'happy' : 'proud'} cutKey={path.id} />
         <h1>{path.name}</h1>
         <p>{path.about}</p>
+        {opens.length > 0 && <p className="soft">Counts toward: {opens.map(c => c.name).join(', ')}</p>}
       </section>
       <div className="sheet">
         <div className="trail" style={{ height: path.lessons.length * ROW }}>

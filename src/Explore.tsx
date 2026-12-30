@@ -2,10 +2,11 @@ import { useRef, useState } from 'react'
 import { careers } from '../shared/careers.ts'
 import { shifts } from '../shared/stories.ts'
 import type { Career } from '../shared/types.ts'
-import type { stats } from '../shared/progress.ts'
+import { missing, needs, nextIn, pathById, type stats } from '../shared/progress.ts'
 import { workers } from './worlds.ts'
 import { Perch } from './stage/Stage.tsx'
 import { Reveal } from './Almo.tsx'
+import { Ring } from './Path.tsx'
 
 type Stats = ReturnType<typeof stats>
 
@@ -15,7 +16,7 @@ export function Welcome() {
   const lines = [
     ['AI is learning your job.', 'So learn the parts it finds hard.', 'Turn on the light'],
     ['Meet Almo.', 'An AI in training. Very sure of itself, and often wrong. Your job is to catch it.', 'I can do that'],
-    ['Ten paths. One you.', 'Start with the big picture, then get closer to your own work. No job is guaranteed to be safe, but you can be much harder to replace.', 'Start the course'],
+    ['Ten paths. One you.', 'Learn the skills first. Then new jobs open up for you to try. No job is guaranteed to be safe, but you can be much harder to replace.', 'Start the course'],
   ]
   const [title, text, button] = lines[step]
   return (
@@ -30,7 +31,9 @@ export function Welcome() {
   )
 }
 
-/** Swipe between jobs. The set behind changes with the slide. */
+const lock = <svg className="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v8H6Z" /></svg>
+
+/** Swipe between jobs. A job opens once its two skill paths are finished. The set behind changes with the slide. */
 export function Jobs({ s }: { s: Stats }) {
   const track = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState(0)
@@ -45,7 +48,7 @@ export function Jobs({ s }: { s: Stats }) {
           <article key={x.id} inert={i !== at}>
             <h1>{x.name}</h1>
             <p>{x.pitch}</p>
-            <a className="btn" href={'#career-' + x.id}>See the job</a>
+            {missing(x, s.done).length ? <a className="btn quiet" href={'#career-' + x.id}>{lock} Learn 2 skills to open</a> : <a className="btn" href={'#career-' + x.id}>See the job</a>}
           </article>)}
       </div>
       <div className="dots">
@@ -59,6 +62,7 @@ export function Jobs({ s }: { s: Stats }) {
 
 export function JobPage({ career: c, s }: { career: Career; s: Stats }) {
   const tried = s.done.has(c.taster.id)
+  const todo = missing(c, s.done)
   const list = (items: string[]) => <ul>{items.map(x => <li key={x}>{x}</li>)}</ul>
   return (
     <div className="course">
@@ -66,11 +70,16 @@ export function JobPage({ career: c, s }: { career: Career; s: Stats }) {
         <Perch place={c.id} who={workers[c.id]} mood={tried ? 'proud' : 'happy'} cutKey={c.id} />
         <h1>{c.name}</h1>
         <p>{c.pitch}</p>
-        <div className="row mid">
+        {todo.length > 0 ? <a className="btn" href={'#lesson-' + nextIn(todo[0], s.done)!.id}>Learn: {todo[0].name}</a> : <div className="row mid">
           {tried ? <><a className="btn" href={'#lesson-' + c.specialist.id}>Go further</a><a className="btn quiet" href={'#lesson-' + c.taster.id}>Try it again</a></> : <a className="btn" href={'#lesson-' + c.taster.id}>Try the job</a>}
-        </div>
+        </div>}
       </section>
       <div className="sheet">
+        {todo.length > 0 && <section>
+          <h2>Learn these first</h2>
+          <p className="soft">Finish both paths and you can try the job.</p>
+          <ul className="line">{needs[c.id].map(id => pathById(id)!).map(p => { const n = p.lessons.filter(l => s.done.has(l.id)).length; return <li key={p.id} className={n === p.lessons.length ? 'full' : ''}><a href={'#path-' + p.id}><Ring path={p} done={s.done} /><span><b>{p.name}</b><small>{p.about}</small></span><em>{n === p.lessons.length ? 'Done' : `${n} of ${p.lessons.length}`}</em></a></li> })}</ul>
+        </section>}
         <section>
           <h2>How to not be replaced here</h2>
           <p className="soft">AI pushes on the left side. Move yourself to the right.</p>
